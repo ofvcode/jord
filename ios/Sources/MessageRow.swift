@@ -8,8 +8,10 @@ struct MessageRow: View {
     var status: String? = nil
     var fork: (() -> Void)? = nil
     var activity: TurnActivity?
+    var browser: LiveBrowserPreview? = nil
     let openActivity: (TurnActivity) -> Void
     @Environment(\.colorScheme) private var colorScheme
+    @State private var detail: URL?
 
     private var effectiveModel: String? { line.model ?? fallbackModel }
 
@@ -19,6 +21,7 @@ struct MessageRow: View {
                 CompressionDivider(stats: stats, sessionID: sessionID, messageID: line.id, api: api)
             } else if line.role == "user" {
                 VStack(alignment: .trailing, spacing: 8) {
+                    media
                     if line.content.contains(where: { !$0.isWhitespace }) {
                         PromptBody(text: line.content)
                             .padding(.horizontal, MarkdownMetrics.bubbleInset)
@@ -28,6 +31,8 @@ struct MessageRow: View {
                                 in: RoundedRectangle(cornerRadius: 21, style: .continuous)
                             )
                     }
+                    Text(Date(timeIntervalSince1970: line.timestamp), style: .time)
+                        .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
                 }
                 .containerRelativeFrame(.horizontal, alignment: .trailing) { length, _ in MarkdownMetrics.bubbleWidth(in: length) }
                 .frame(maxWidth: .infinity, alignment: .trailing)
@@ -35,12 +40,16 @@ struct MessageRow: View {
                 TurnHeader(activity: activity, status: status, model: effectiveModel,
                            timestamp: line.timestamp, open: openActivity)
 
+                if let browser, activity?.isLive == true {
+                    browser.transition(.opacity)
+                }
 
                 if line.content.contains(where: { !$0.isWhitespace }) {
                     RichReply(source: line.content, streaming: status != nil).equatable()
                         .transition(.opacity)
                 }
 
+                media
 
                 if let note = line.turnStatus {
                     HStack(spacing: 6) {
@@ -51,7 +60,7 @@ struct MessageRow: View {
                 }
 
                 if status == nil, line.content.contains(where: { !$0.isWhitespace }) {
-                    ReplyActions(text: line.content, timestamp: line.timestamp, fork: fork)
+                    ReplyActions(text: line.content, timestamp: line.timestamp, model: line.model, fork: fork)
                         .transition(ChatMotion.lift)
                 }
             }
@@ -67,8 +76,60 @@ struct MessageRow: View {
                 ShareLink(item: line.content)
             }
         }
+        .sheet(isPresented: Binding(get: { detail != nil }, set: { if !$0 { detail = nil } })) {
+            if let url = detail {
+                NavigationStack {
+                    ScrollView([.vertical, .horizontal]) {
+                        AsyncImage(url: url) { image in image.resizable().scaledToFit() }
+                        placeholder: { ProgressView() }
+                    }
+                    .background(.black)
+                    .toolbar {
+                        ShareLink(item: url)
+                        Button("Done") { detail = nil }
+                    }
+                }
+            }
+        }
     }
 
+    @ViewBuilder private var media: some View {
+        ForEach(line.attachments ?? []) { file in
+            if let url = mediaURL(file.previewUrl) {
+                if file.isImage { thumbnail(url) }
+                else { Link(destination: url) { FileLabel(name: file.name).font(.footnote.weight(.medium)) } }
+            }
+        }
+        ForEach(Array((line.images ?? []).enumerated()), id: \.offset) { _, path in
+            if let url = mediaURL(path) { thumbnail(url) }
+        }
+    }
+
+    private func mediaURL(_ path: String) -> URL? {
+        if path.hasPrefix("/api/") { return URL(string: path, relativeTo: api.base)?.absoluteURL }
+        if path.hasPrefix("/") || path.hasPrefix("file://") {
+            return api.endpoint("media").appending(queryItems: [
+                URLQueryItem(name: "path", value: path.hasPrefix("file://") ? URL(string: path)?.path : path)
+            ])
+        }
+        guard let url = URL(string: path), ["http", "https"].contains(url.scheme) else { return nil }
+        return url
+    }
+
+    private func thumbnail(_ url: URL) -> some View {
+        Button { detail = url } label: {
+            AsyncImage(url: url) { phase in
+                switch phase {
+                case .success(let image): image.resizable().scaledToFit().frame(maxHeight: 260)
+                case .failure: Label("Image unavailable", systemImage: "photo").font(.caption).foregroundStyle(.secondary)
+                default: ProgressView().frame(height: 70)
+                }
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("View image")
+    }
 }
 
 // Keep eight lines visible when a long prompt is folded.
@@ -113,6 +174,7 @@ private struct PromptBody: View {
 private struct ReplyActions: View {
     let text: String
     let timestamp: Double
+    let model: String?
     let fork: (() -> Void)?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var copied = false
@@ -155,6 +217,10 @@ private struct ReplyActions: View {
             Text(Date(timeIntervalSince1970: timestamp), style: .time)
                 .font(.caption.weight(.medium).monospacedDigit())
                 .padding(.leading, 5)
+            if let model {
+                Text(" · " + ModelProvider.label(model.components(separatedBy: ":").last ?? model))
+                    .lineLimit(1).minimumScaleFactor(0.8)
+            }
         }
         .font(.caption)
         .padding(.leading, -6)

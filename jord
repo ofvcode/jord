@@ -5,12 +5,16 @@ umask 077
 if [[ "${1:-}" == install ]]; then
     command -v "${JORD_HERMES:-hermes}" >/dev/null || { echo "Install Hermes first, or set JORD_HERMES to its executable." >&2; exit 1; }
     node -e 'if (+process.versions.node.split(".")[0]<22) throw Error("Use Node 22 or newer")'
+    python="$(python3 -I bridge/runtime.py)"
+    "$python" -c 'import sys; assert sys.version_info >= (3,11), "Use Python 3.11 or newer"'
+    if [[ -x .venv/bin/python ]] && ! .venv/bin/python -c 'import sys; print(sys.version_info[:2])' | cmp -s - <("$python" -c 'import sys; print(sys.version_info[:2])'); then
+        mv .venv ".venv-backup-$(date +%s)"
+    fi
     if [[ ! -x .venv/bin/python ]]; then
         if command -v uv >/dev/null; then
-            uv venv --python 3.12 .venv
+            uv venv --python "$python" .venv
         else
-            python3 -c 'import sys; assert sys.version_info >= (3,11), "Use Python 3.11 or newer"'
-            python3 -m venv .venv
+            "$python" -m venv .venv
         fi
     fi
     if command -v uv >/dev/null; then

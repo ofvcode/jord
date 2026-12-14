@@ -39,6 +39,11 @@ enum JordMode: String, CaseIterable {
 final class Conversation {
     let api: JordAPI
     var session: SessionSummary
+    private(set) var wakeups: [SessionWakeup] = []
+    private(set) var wakeupCount = 0
+    private var wakeupRevision = 0
+    var wakeupError: String?
+    var missedWakeup: String?
     var lines: [ChatLine] = []
     var live: ChatLine?
     var activity = ""
@@ -49,6 +54,23 @@ final class Conversation {
     private(set) var manualCompression = false
     private var activeMode: JordMode = .thinking
     var headerMode: JordMode { connected && running ? activeMode : .idle }
+    var isBrowsing: Bool {
+        guard connected, let live, !manualCompression else { return false }
+        if headerMode == .browse { return true }
+        // A second tool can change the header while the browser is still running.
+        return live.toolCalls?.contains { step in
+            step.isRunning && JordMode.tool(step.name ?? step.title ?? "", kind: step.kind) == .browse
+        } == true
+    }
+
+    func browserPreview(_ window: Windows.Window?) -> Windows.Window? {
+        guard connected, let live, !manualCompression, let window, window.id == session.id,
+              window.targetId?.isEmpty == false, window.status != "idle" else { return nil }
+        // Keep the screen between browser steps, but never resurrect an older
+        // turn's tab just because the bridge still has it open.
+        guard let last = window.lastAt, last >= live.timestamp - 1 else { return nil }
+        return isBrowsing || (headerMode == .thinking && window.status == "working") || window.paused ? window : nil
+    }
 
     var connected = false
     var sending = false
@@ -57,15 +79,50 @@ final class Conversation {
     private var openRequests: Set<String> = []
     var needsInput: Bool { !openRequests.isEmpty }
     var attachments: [Attachment] = []
-    var draft = ""
+    var draft: String {
+        didSet {
+            // Uploads are session-only. Never restore orphaned TextKit characters.
+            UserDefaults.standard.set(draft.replacingOccurrences(of: "\u{fffc}", with: ""), forKey: draftKey)
+        }
+    }
+    private let draftKey: String
     private var socket: URLSessionWebSocketTask?
     private var generation = UUID()
     private var limit = 150
+    private var cacheKey: String { "chat-" + session.id }
     var running: Bool { live != nil }
 
     init(api: JordAPI, session: SessionSummary) {
         self.api = api
         self.session = session
+        if let next = session.nextWakeup, next.sessionId == session.id, next.status == "pending" {
+            wakeups = [next]
+        }
+        let key = "draft.\(api.base.absoluteString).\(session.id)"
+        draftKey = key
+        draft = UserDefaults.standard.string(forKey: key) ?? ""
+        wakeupCount = max(session.wakeupCount ?? 0, wakeups.count)
+    }
+
+    private func applyWakeups(_ list: WakeupList) {
+        wakeupRevision += 1
+        wakeups = list.pending(for: session.id)
+        wakeupCount = wakeups.count
+        wakeupError = nil
+    }
+
+    func refreshWakeups() async {
+        // A socket snapshot can supersede an in-flight sheet refresh.
+        wakeupRevision += 1
+        let revision = wakeupRevision
+        do {
+            let list: WakeupList = try await api.request("wakeups",
+                query: [URLQueryItem(name: "session_id", value: session.id)])
+            guard !Task.isCancelled, revision == wakeupRevision else { return }
+            applyWakeups(list)
+        } catch {
+            if !Task.isCancelled, revision == wakeupRevision { wakeupError = error.localizedDescription }
+        }
     }
 
     func disconnect() {
@@ -79,6 +136,10 @@ final class Conversation {
     func listen() async {
         disconnect()
         let token = generation
+        if lines.isEmpty, let cached = await ReadingCache.shared.read(Transcript.self, base: api.base, key: cacheKey),
+           generation == token {
+            lines = cached.messages
+        }
         var delay = 1
         while !Task.isCancelled && token == generation {
             do {
@@ -164,6 +225,8 @@ final class Conversation {
         guard token == generation, !Task.isCancelled else { return }
         lines = Self.reconciled(response.messages, previous: lines)
         session = response.session
+        let cache = Transcript(session: session, messages: Array(lines.suffix(80)), activeRun: nil)
+        await ReadingCache.shared.save(cache, base: api.base, key: cacheKey)
     }
 
     // Hermes replaces provisional prompt IDs when saving the transcript. Match
@@ -273,6 +336,20 @@ final class Conversation {
     }
 
     func consume(_ type: String, _ event: [String: Any]) {
+        if type == "wakeups_updated" || type == "wakeup_missed" {
+            guard event["sessionId"] as? String == session.id else { return }
+            if type == "wakeups_updated" {
+                if let data = try? JSONSerialization.data(withJSONObject: event),
+                   let list = try? JSONDecoder().decode(WakeupList.self, from: data) {
+                    applyWakeups(list)
+                }
+            } else {
+                let item = event["wakeup"] as? [String: Any]
+                let reason = item?["reason"] as? String ?? "Scheduled wakeup"
+                missedWakeup = [reason, event["reason"] as? String].compactMap { $0 }.joined(separator: " · ")
+            }
+            return
+        }
         let now = event["timestamp"] as? Double ?? Date.now.timeIntervalSince1970
         let text = event["text"] as? String ?? ""
         if type == "compression" {
@@ -378,7 +455,7 @@ final class Conversation {
     }
 
     var canSubmit: Bool {
-        connected && !sending && hasContent && !running
+        connected && !sending && hasContent && (!running || attachments.isEmpty)
     }
 
     // The bridge sends images as separate blocks in attachment order. Keep
@@ -405,7 +482,9 @@ final class Conversation {
         sending = true
         defer { sending = false }
         do {
-            let type = "prompt"
+            let command = text.split(separator: " ").first
+            let midrun = command == "/queue" || command == "/btw"
+            let type = running ? (midrun ? "midrun_command" : "steer") : "prompt"
             let files = try JSONSerialization.jsonObject(with: JSONEncoder().encode(attachments))
             problem = nil
             try await transmit(["type": type, "text": text, "attachments": files])

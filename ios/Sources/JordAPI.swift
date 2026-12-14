@@ -22,6 +22,10 @@ struct SessionSummary: Codable, Identifiable {
     let isMain, isBotChat, isSubagent: Bool?
     let parentSessionId, folderId, liveStatus, preview: String?
     let botId: String?
+    let wakeupCount: Int?
+    let nextWakeup: SessionWakeup?
+
+    var showsFollowUps: Bool { isBotChat == true && botId == "jord" }
 
     var name: String { title.isEmpty ? "Untitled chat" : title }
 
@@ -35,6 +39,35 @@ struct SessionSummary: Codable, Identifiable {
     }
 
     var modelName: String { model?.components(separatedBy: ":").last ?? "Default model" }
+}
+
+struct SessionWakeup: Codable, Identifiable, Equatable {
+    let id, sessionId, reason, status: String
+    let fireAt: Double
+    let everyMinutes, untilAt, cancelOnReplyAfter: Double?
+    let cancelOnUserReply: Bool?
+    let retryCount, maxRetries, hopCount, maxHops: Int?
+
+    var date: Date { Date(timeIntervalSince1970: fireAt) }
+
+    func countdown(at now: Date) -> String {
+        let seconds = Int(ceil(date.timeIntervalSince(now)))
+        guard seconds > 0 else { return "Due now" }
+        if seconds < 60 { return "in \(seconds)s" }
+        let minutes = seconds / 60
+        if minutes < 60 { return "in \(minutes)m" }
+        let hours = minutes / 60
+        if hours >= 24 { return "in \(hours / 24)d \(hours % 24)h" }
+        return minutes % 60 == 0 ? "in \(hours)h" : "in \(hours)h \(minutes % 60)m"
+    }
+}
+
+struct WakeupList: Decodable {
+    let wakeups: [SessionWakeup]
+
+    func pending(for id: String) -> [SessionWakeup] {
+        wakeups.filter { $0.sessionId == id && $0.status == "pending" }.sorted { $0.fireAt < $1.fireAt }
+    }
 }
 
 struct ModelCatalog: Decodable {
@@ -155,6 +188,43 @@ struct RunSnapshot: Codable {
     struct Steer: Codable { let id, text: String; let timestamp: Double }
 }
 
+struct Windows: Decodable {
+    let windows: [Window]
+    let memory: Memory?
+    let humanControl: Bool?
+
+    struct Memory: Decodable {
+        let usedMb, maxMb: Int?
+    }
+
+    struct Action: Decodable, Identifiable {
+        let t: Double?
+        let v: String?
+        let d: String?
+        let p: Int?
+        var pending: Bool { p == 1 }
+        var id: String { "\(t ?? 0)-\(v ?? "")-\(d ?? "")" }
+    }
+
+    struct Window: Decodable, Identifiable {
+        let sessionId, title, url, status: String
+        let model: String?
+        let pageTitle: String?
+        let targetId: String?
+        let lastAt: Double?
+        let paused: Bool
+        let actions: [Action]?
+        var id: String { sessionId }
+
+        var hostLabel: String {
+            if let host = URL(string: url)?.host, !host.isEmpty {
+                return host.hasPrefix("www.") ? String(host.dropFirst(4)) : host
+            }
+            return url.isEmpty ? status.capitalized : url
+        }
+    }
+}
+
 struct Inbox: Decodable {
     let items: [Item]
     struct Item: Decodable, Identifiable {
@@ -173,40 +243,43 @@ struct Inbox: Decodable {
 
 struct Receipt: Decodable { let ok: Bool }
 
-struct DeviceRevoked: Error {}
 struct BridgeError: LocalizedError {
     let errorDescription: String?
     init(_ text: String) { errorDescription = text }
 }
 
-struct JordAPI: Codable {
-    let token: String
+struct JordAPI {
     let base: URL
 
     func endpoint(_ path: String) -> URL { base.appending(path: "api/" + path) }
 
     func request<T: Decodable>(_ path: String, method: String = "GET",
                                body: [String: Any]? = nil, query: [URLQueryItem] = []) async throws -> T {
-        var request = URLRequest(url: endpoint(path).appending(queryItems: query))
+        let url = endpoint(path)
+        var request = URLRequest(url: query.isEmpty ? url : url.appending(queryItems: query))
         request.httpMethod = method
+        if path == "attention", method == "POST" {
+            request.setValue("1", forHTTPHeaderField: "X-Jord-Attention")
+        }
         if let body {
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
             request.httpBody = try JSONSerialization.data(withJSONObject: body)
         }
-        return try await perform(request)
+        return try await perform(request, pairing: path == "pair")
     }
 
-    private func perform<T: Decodable>(_ original: URLRequest) async throws -> T {
+    private func perform<T: Decodable>(_ original: URLRequest, pairing: Bool = false) async throws -> T {
         var request = original
         request.timeoutInterval = 30
         request.cachePolicy = .reloadIgnoringLocalCacheData
-        request.setValue("Bearer " + token, forHTTPHeaderField: "Authorization")
-        let (data, response) = try await SafeTransport.session.data(for: request)
+        request.httpShouldHandleCookies = false
+        if pairing {
+            request.setValue("Bearer pair", forHTTPHeaderField: "Authorization")
+        } else if let credentials = Credentials.read(), credentials.base == base {
+            request.setValue("Bearer " + credentials.token, forHTTPHeaderField: "Authorization")
+        } else { throw BridgeError("Pair this device with your bridge.") }
+        let (data, response) = try await BridgeSession.shared.data(for: request)
         guard let http = response as? HTTPURLResponse else { throw URLError(.badServerResponse) }
-        if http.statusCode == 401 {
-            if token == "pair" { throw BridgeError("Invalid or expired pairing code.") }
-            throw DeviceRevoked()
-        }
         guard (200...299).contains(http.statusCode) else {
             let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
             throw BridgeError(json?["detail"] as? String ?? "Jord returned HTTP \(http.statusCode).")
@@ -215,7 +288,7 @@ struct JordAPI: Codable {
     }
 
     func upload(_ data: Data, name: String, mime: String) async throws -> Attachment {
-        guard data.count <= 8 * 1024 * 1024 else { throw BridgeError("Choose a file under 8 MB.") }
+        guard data.count <= 25 * 1024 * 1024 else { throw BridgeError("Choose a file under 25 MB.") }
         var request = URLRequest(url: endpoint("uploads"))
         let boundary = UUID().uuidString
         let safeName = name.components(separatedBy: CharacterSet(charactersIn: "\"\r\n")).joined(separator: "_")
@@ -232,26 +305,44 @@ struct JordAPI: Codable {
         var parts = URLComponents(url: endpoint("ws/chat/\(id)"), resolvingAgainstBaseURL: false)
         parts?.scheme = base.scheme == "https" ? "wss" : "ws"
         guard let url = parts?.url else { throw URLError(.badURL) }
+        guard let credentials = Credentials.read(), credentials.base == base else {
+            throw BridgeError("Pair this device with your bridge.")
+        }
         var request = URLRequest(url: url)
-        request.setValue("Bearer " + token, forHTTPHeaderField: "Authorization")
-        let task = SafeTransport.session.webSocketTask(with: request)
+        request.setValue("Bearer " + credentials.token, forHTTPHeaderField: "Authorization")
+        let task = BridgeSession.shared.webSocketTask(with: request)
         task.maximumMessageSize = 16 * 1024 * 1024
         return task
     }
 }
 
+// Keep only a bounded copy of recent history. The bridge is authoritative on reconnect.
+actor ReadingCache {
+    static let shared = ReadingCache()
 
-// Never forward pairing or device credentials to a redirect target.
-final class SafeTransport: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
-    static let session: URLSession = {
-        let config = URLSessionConfiguration.ephemeral
-        config.httpCookieStorage = nil
-        config.urlCache = nil
-        return URLSession(configuration: config, delegate: SafeTransport(), delegateQueue: nil)
-    }()
-    func urlSession(_ session: URLSession, task: URLSessionTask,
-                    willPerformHTTPRedirection response: HTTPURLResponse,
-                    newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) {
-        completionHandler(nil)
+    private func directory(_ base: URL) -> URL {
+        let key = Data(base.absoluteString.utf8).base64EncodedString().replacingOccurrences(of: "/", with: "_")
+        return FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appending(path: "Jord/" + key, directoryHint: .isDirectory)
+    }
+
+    func read<T: Decodable>(_ type: T.Type, base: URL, key: String) -> T? {
+        guard let data = try? Data(contentsOf: directory(base).appending(component: key)) else { return nil }
+        return try? JSONDecoder().decode(type, from: data)
+    }
+
+    func save<T: Encodable>(_ value: T, base: URL, key: String) {
+        let folder = directory(base)
+        guard let data = try? JSONEncoder().encode(value), data.count <= 5_000_000 else { return }
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try? data.write(to: folder.appending(component: key), options: [.atomic, .completeFileProtection])
+        let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.contentModificationDateKey])) ?? []
+        if files.count > 24 {
+            let sorted = files.sorted { modified($0) > modified($1) }
+            for file in sorted.dropFirst(24) { try? FileManager.default.removeItem(at: file) }
+        }
+    }
+
+    private func modified(_ url: URL) -> Date {
+        (try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast
     }
 }

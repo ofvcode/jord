@@ -1,8 +1,10 @@
 import { memo, use, useId, useMemo, useRef, type ReactNode } from "react";
+import type { MarkdownComponents } from "@astryxdesign/core/Markdown";
 import Markdown, { type Components } from "react-markdown";
 import { toString } from "hast-util-to-string";
 import { CircleAlert, Info, Lightbulb, OctagonAlert, TriangleAlert } from "lucide-react";
-type MessageKind = "assistant" | "user" | "thought";
+import { looksLikePath } from "../chatParts";
+import type { MessageKind } from "./ChatMarkdown";
 import { CodeFence, CopyButton } from "./MarkdownTools";
 import { markdownOptions } from "./markup";
 import "@fontsource-variable/inter";
@@ -26,6 +28,7 @@ function Table({ children }: { children?: ReactNode }) {
 
 export interface DesktopProps {
   children: string;
+  components?: Partial<MarkdownComponents>;
   kind: MessageKind;
   streaming?: boolean;
   math: boolean;
@@ -35,11 +38,12 @@ export interface DesktopProps {
 let mathPlugins: Promise<typeof import("./math")> | undefined;
 
 const DesktopMarkdown = memo(function DesktopMarkdown({
-  children, kind, streaming, math, preview,
+  children, components, kind, streaming, math, preview,
 }: DesktopProps) {
   const prefix = "md-" + useId() + "-";
   const mathSupport = math ? use(mathPlugins ??= import("./math")) : null;
   const renderers = useMemo<Components>(() => {
+    const { link: Link, image: Image, inlineCode: Inline } = components ?? {};
     return {
       table: Table,
       a({ node, children, href, ...props }) {
@@ -50,11 +54,12 @@ const DesktopMarkdown = memo(function DesktopMarkdown({
             document.getElementById(href.slice(1))?.scrollIntoView({ block: "nearest" });
           }}>{children}</a>;
         }
+        if (Link) return <Link href={href}>{children}</Link>;
         return <a href={href} target="_blank" rel="noopener noreferrer">{children}</a>;
       },
       img({ src, alt }) {
         if (typeof src !== "string" || !src) return <>{alt}</>;
-        return <>{alt}</>;
+        return Image ? <Image src={src} alt={alt ?? ""} /> : <img src={src} alt={alt ?? ""} loading="lazy" />;
       },
       blockquote({ node, children }) {
         const name = String(node?.properties.dataAlert ?? "");
@@ -68,7 +73,9 @@ const DesktopMarkdown = memo(function DesktopMarkdown({
         );
       },
       code({ children }) {
-        return <code>{children}</code>;
+        return Inline && typeof children === "string" && looksLikePath(children)
+          ? <Inline>{children}</Inline>
+          : <code>{children}</code>;
       },
       pre({ node }) {
         if (!node) return null;
@@ -79,16 +86,16 @@ const DesktopMarkdown = memo(function DesktopMarkdown({
           <CodeFence code={toString(node).replace(/\n$/, "")} language={language.toLowerCase()}
             streaming={streaming} allowPreview={!preview && kind === "assistant"}
             renderPreview={(text) => (
-              <DesktopMarkdown kind={kind} math={math} preview>{text}</DesktopMarkdown>
+              <DesktopMarkdown components={components} kind={kind} math={math} preview>{text}</DesktopMarkdown>
             )} />
         );
       },
     };
-  }, [kind, streaming, preview, math]);
+  }, [components, kind, streaming, preview, math]);
   return (
     <div className="jord-markdown" data-kind={kind}>
       <Markdown
-        {...markdownOptions(children, kind, prefix, mathSupport, false)}
+        {...markdownOptions(children, kind, prefix, mathSupport, Boolean(components?.inlineCode && components.link))}
         components={renderers}
       >{children}</Markdown>
     </div>

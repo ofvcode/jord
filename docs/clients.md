@@ -27,4 +27,4 @@ xcodegen generate
 open Jord.xcodeproj
 ```
 
-Choose your signing team, enable automatic signing and set a unique bundle ID. Run on your device. Enter your [private HTTPS origin](pairing.md) and a fresh pairing code. Each device keeps its own session in Keychain.
+Choose your signing team, enable automatic signing and set a unique bundle ID. Run on your device. Tap **Configure Jord Bridge** and enter your [private HTTPS origin](pairing.md) and a fresh pairing code. Each device keeps its own session in Keychain.

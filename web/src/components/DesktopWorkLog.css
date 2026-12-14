@@ -1,0 +1,203 @@
+.jord-work-log {
+  --jw-muted: var(--color-text-secondary);
+  --jw-ink: var(--color-text-primary);
+  width: 100%;
+  min-width: 0;
+  color: var(--jw-muted);
+  font: 400 13px/1.55 var(--font-family-body);
+  container-type: inline-size;
+}
+.jord-work-log .jw-trigger,
+.jord-work-log .jw-jump {
+  appearance: none;
+  padding: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+  text-align: left;
+}
+.jord-work-log .jw-trigger {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+  gap: 6px;
+}
+.jord-work-log .jw-main {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 1px;
+}
+.jord-work-log :is(button, .jw-scroll):focus-visible {
+  outline: 2px solid var(--color-border-emphasized);
+  outline-offset: -1px;
+}
+.jord-work-log .jw-line,
+.jord-work-log .jw-text,
+.jord-work-log .jw-error {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 6px;
+}
+.jord-work-log .jw-line {
+  min-height: 25px;
+  flex: 1;
+}
+.jord-work-log .jw-text {
+  flex: 1;
+  white-space: nowrap;
+}
+.jord-work-log .jw-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 24px;
+  opacity: 0.88;
+}
+.jord-work-log .jw-icon svg {
+  width: 15px;
+  height: 15px;
+  stroke-width: 1.8;
+}
+.jord-work-log .jw-target,
+.jord-work-log .jw-thought,
+.jord-work-log .jw-caption {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.jord-work-log .jw-target {
+  font: 12px/1.6 var(--font-family-code);
+  color: color-mix(in srgb, var(--jw-ink) 80%, var(--jw-muted));
+  flex-shrink: 3;
+}
+.jord-work-log .jw-main .jw-thought {
+  display: -webkit-box;
+  white-space: normal;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow-wrap: anywhere;
+  padding-block: 2px;
+}
+.jord-work-log .jw-time {
+  flex: none;
+  color: var(--jw-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.jord-work-log .jw-text > .jw-time::before {
+  content: "·";
+  margin-right: 6px;
+}
+.jord-work-log .jw-chevron {
+  flex: none;
+  transition: transform 0.16s;
+}
+.jord-work-log [aria-expanded="true"] .jw-chevron {
+  transform: rotate(90deg);
+}
+.jord-work-log .jw-trigger:hover,
+.jord-work-log .jw-trigger:focus-visible {
+  color: var(--jw-ink);
+}
+.jord-work-log .jw-error {
+  color: var(--color-error);
+  flex: none;
+  font-size: 12px;
+  gap: 4px;
+}
+.jord-work-log[data-waiting] .jw-main {
+  color: var(--color-warning);
+}
+.jord-work-log .jw-shine {
+  color: transparent;
+  background: linear-gradient(105deg, var(--jw-muted) 40%, var(--jw-ink) 50%, var(--jw-muted) 60%) 100% center /
+    260% 100%;
+  background-clip: text;
+  animation: jw-sweep 2.4s linear infinite;
+}
+@keyframes jw-sweep {
+  to {
+    background-position: -60% center;
+  }
+}
+.jord-work-log .jw-stream {
+  display: flex;
+  justify-content: flex-end;
+  overflow: hidden;
+  white-space: pre;
+  margin-left: 30px;
+  width: fit-content;
+  max-width: calc(100% - 30px);
+  font: 12px/1.65 var(--font-family-code);
+}
+.jord-work-log .jw-history {
+  position: relative;
+  margin-top: 3px;
+}
+.jord-work-log .jw-scroll {
+  max-height: min(18rem, 50dvh);
+  overflow: hidden auto;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  padding: 2px 0;
+  border-radius: 6px;
+}
+.jord-work-log .jw-step > .jw-trigger {
+  padding-right: 5px;
+  transition: background-color 0.12s;
+}
+.jord-work-log .jw-step > .jw-trigger:hover {
+  background: var(--color-overlay-hover);
+}
+.jord-work-log .jw-step .jw-chevron {
+  opacity: 0;
+}
+.jord-work-log .jw-step :is(.jw-trigger:hover, .jw-trigger:focus-visible, [aria-expanded="true"]) .jw-chevron {
+  opacity: 1;
+}
+.jord-work-log .jw-detail {
+  margin: 3px 3px 9px 30px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  user-select: text;
+}
+.jord-work-log .jw-detail .jord-thought-md :is(p, li) {
+  font-size: 13px;
+  line-height: 1.6;
+}
+.jord-work-log .jw-jump {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  margin: 2px 0 0 30px;
+  color: var(--color-info);
+  font-size: 12px;
+}
+.jord-assistant-turn .jord-worked:has(> .jord-work-log) {
+  padding-bottom: 0;
+  margin-bottom: 0;
+  border: none;
+}
+@container (max-width: 390px) {
+  .jord-work-log .jord-worked-quota {
+    display: none;
+  }
+  .jord-work-log .jw-text:has(.jw-error) .jw-time {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce), (forced-colors: active) {
+  .jord-work-log .jw-shine {
+    animation: none;
+    color: var(--jw-muted);
+    background: none;
+  }
+  .jord-work-log .jw-chevron {
+    transition: none;
+  }
+}

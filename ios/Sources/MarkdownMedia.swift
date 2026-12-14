@@ -2,10 +2,39 @@ import SwiftUI
 import SwiftMath
 import WebKit
 
+// Only render remote Markdown images. Local paths keep Jord's file actions.
+// Attachments and generated images continue through MessageRow's media viewer.
 struct MarkdownImage: View {
     let path: String
     let alt: AttributedString
-    var body: some View { InlineMessage(text: alt) }
+    @State private var expanded = false
+
+    var body: some View {
+        if let url = URL(string: path), ["https", "http"].contains(url.scheme?.lowercased()) {
+            AsyncImage(url: url) { phase in
+                if let image = phase.image {
+                    Button { expanded = true } label: {
+                        image.resizable().scaledToFit().frame(maxHeight: 260)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(alt.characters.isEmpty ? "View image" : String(alt.characters))
+                    .sheet(isPresented: $expanded) {
+                        NavigationStack {
+                            ScrollView([.horizontal, .vertical]) { image }
+                                .toolbar {
+                                    ShareLink(item: url)
+                                    Button("Done") { expanded = false }
+                                }
+                        }
+                    }
+                } else if phase.error != nil {
+                    InlineMessage(text: alt)
+                } else { ProgressView().frame(height: 70) }
+            }
+        } else {
+            InlineMessage(text: alt)
+        }
+    }
 }
 
 @MainActor

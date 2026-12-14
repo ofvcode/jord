@@ -1,0 +1,142 @@
+.fu-bar,
+.fu-row,
+.fu-panel button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.fu-bar {
+  flex: none;
+  width: 100%;
+  padding: 9px 16px;
+  color: var(--color-text-secondary);
+  border-bottom: 1px solid var(--color-border);
+  font-size: 13px;
+  cursor: pointer;
+}
+.fu-bar strong,
+.fu-panel strong,
+.fu-panel h3 {
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+.fu-bar span {
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: right;
+}
+.fu-panel {
+  margin: auto;
+  width: min(540px, 95vw);
+  border-radius: 18px;
+  border: 1px solid var(--color-border);
+  background: var(--color-background-body);
+  color: var(--color-text-primary);
+  padding: 0;
+  box-shadow: 0 20px 60px #0003;
+}
+.fu-panel::backdrop {
+  background: #0007;
+}
+.fu-wrap {
+  display: flex;
+  flex-direction: column;
+  max-height: 83dvh;
+  min-height: 340px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.fu-scroll {
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 0 18px 20px;
+  overflow-wrap: anywhere;
+}
+.fu-row {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.fu-head {
+  padding: 16px 18px 10px;
+}
+.fu-head strong {
+  font-size: 19px;
+  margin-right: auto;
+}
+.fu-panel button,
+.fu-panel select,
+.fu-panel input:not([type="checkbox"]) {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 10px;
+  border: 1px solid var(--color-border);
+  padding: 7px 10px;
+  min-height: 36px;
+  font-size: 13px;
+  background: var(--color-background-body);
+  color: var(--color-text-primary);
+  cursor: pointer;
+}
+.fu-panel nav {
+  padding: 0 18px 12px;
+  border-bottom: 1px solid var(--color-border);
+}
+.fu-panel button:is(:hover, [aria-pressed="true"]),
+.fu-bar:hover,
+.fu-note {
+  background: color-mix(in srgb, var(--color-text-primary) 7%, transparent);
+}
+.fu-panel button:disabled {
+  opacity: 0.5;
+}
+.fu-panel article {
+  padding: 16px 0;
+  border-bottom: 1px solid var(--color-border);
+}
+.fu-panel h3 {
+  margin: 4px 0;
+  font-size: 16px;
+}
+.fu-panel p,
+.fu-panel details,
+.fu-panel small {
+  font-size: 13px;
+  color: var(--color-text-secondary);
+  margin: 8px 0;
+}
+.fu-panel summary {
+  cursor: pointer;
+  padding: 4px 0;
+}
+.fu-panel .fu-note {
+  padding: 11px;
+  border-radius: 11px;
+  margin: 12px 0;
+}
+.fu-panel form,
+.fu-panel label {
+  display: block;
+  margin: 14px 0;
+}
+.fu-panel select,
+.fu-panel input:not([type="checkbox"]) {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  font-size: 16px;
+  margin-top: 5px;
+}
+.fu-panel input[type="checkbox"] {
+  vertical-align: middle;
+  margin-right: 7px;
+  appearance: auto;
+}
+.fu-panel [role="alert"] {
+  color: var(--color-text-danger, #d85d38);
+}
+.fu-panel .fu-focus {
+  border-left: 3px solid currentColor;
+  padding-left: 12px;
+}

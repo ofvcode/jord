@@ -1,0 +1,24 @@
+#demo {
+  height: 28px;
+  font:
+    12px/28px system-ui,
+    sans-serif;
+  text-align: center;
+  color: #bbd9ff;
+  background: #101c2c;
+  white-space: nowrap;
+}
+#demo a {
+  color: white;
+  margin-left: 10px;
+  text-decoration: underline;
+}
+@media (max-width: 380px) {
+  #demo {
+    font-size: 10px;
+  }
+}
+#root .jord-shell {
+  top: calc(var(--jord-app-top, 0px) + 28px);
+  height: calc(var(--jord-app-h, 100%) - 28px);
+}

@@ -1,200 +1,204 @@
-import asyncio
+"""All integration tests use a disposable home and a local simulated ACP peer."""
+
+import os
+from pathlib import Path
 import tempfile
 import unittest
-from pathlib import Path
+from unittest.mock import patch
 
-from aiohttp import FormData, WSMsgType, WSServerHandshakeError
-from aiohttp.test_utils import TestClient, TestServer, unused_port
+from fastapi.testclient import TestClient
+from starlette.websockets import WebSocketDisconnect
 
-from bridge.server import build
 from bridge.state import database, issue, redeem
 
 
-class Tests(unittest.IsolatedAsyncioTestCase):
-    async def asyncSetUp(self):
-        self.temp = tempfile.TemporaryDirectory()
-        self.addCleanup(self.temp.cleanup)
-        self.root = Path(self.temp.name)
-        self.db = database(self.root)
-        self.addCleanup(self.db.close)
-        self.client, self.origin = await self.open(self.db)
+class BridgeTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        temporary = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(temporary.cleanup)
+        cls.root = Path(temporary.name)
+        cls.url = "https://bridge.example"
+        env = patch.dict(
+            os.environ,
+            {
+                "HOME": str(cls.root),
+                "HERMES_HOME": str(cls.root / "hermes"),
+                "JORD_WORKSPACE": str(cls.root),
+                "JORD_DATA": str(cls.root / "devices"),
+                "JORD_HERMES_ROOT": str(cls.root / "no-checkout"),
+                "JORD_HERMES": str(
+                    Path(__file__).with_name("fake_hermes.py").resolve()
+                ),
+                "JORD_ORIGIN": cls.url,
+            },
+            clear=True,
+        )
+        env.start()
+        cls.addClassCleanup(env.stop)
+        from bridge.server import app
+
+        cls.db = database(cls.root / "devices")
+        cls.addClassCleanup(cls.db.close)
+        cls.client = TestClient(app, base_url=cls.url)
+        cls.client.__enter__()
+        cls.addClassCleanup(cls.client.__exit__, None, None, None)
+
+    def setUp(self):
+        self.client.cookies.clear()
+        self.db.execute("DELETE FROM devices")
         self.headers = {
             "Authorization": "Bearer " + redeem(self.db, issue(self.db), "test")
         }
 
-    async def open(self, db):
-        port = unused_port()
-        origin = f"http://127.0.0.1:{port}"
-        app = build(
-            db,
-            origin,
-            str(Path(__file__).with_name("fake_hermes.py").resolve()),
-            self.root,
-        )
-        client = TestClient(TestServer(app, port=port))
-        await client.start_server()
-        self.addAsyncCleanup(client.close)
-        return client, origin
-
-    async def test_pair_once(self):
-        code = issue(self.db)
-
-        async def pair():
-            return await self.client.post(
-                "/api/pair", json={"code": code}, headers={"Origin": self.origin}
-            )
-
-        response = await pair()
-        self.assertEqual(response.status, 200)
-        self.assertNotIn("token", await response.json())
-        self.assertTrue(response.cookies["jord"]["httponly"])
-        self.assertEqual((await pair()).status, 401)
-        code = issue(self.db)
-        self.db.execute("UPDATE codes SET expires=0")
-        self.assertEqual((await pair()).status, 401)
-        code = issue(self.db)
-        for _ in range(8):
-            self.assertFalse(redeem(self.db, "wrong", "test"))
-        self.assertEqual((await pair()).status, 401)
-
-    async def test_permissions(self):
-        for url in [
+    def test_protected_routes(self):
+        for path in (
             "chats",
-            "models",
-            "inbox",
-            "chats/unknown/messages",
+            "bots",
             "health",
+            "usage",
+            "attention",
             "files",
             "screen.jpg",
-        ]:
-            self.assertEqual((await self.client.get("/api/" + url)).status, 401)
-        self.assertEqual(
-            (
-                await self.client.post(
-                    "/api/chats", headers={"Origin": "https://other.example"}
-                )
-            ).status,
-            403,
-        )
-        self.assertEqual(
-            (
-                await self.client.get(
-                    "/api/chats", headers={**self.headers, "Host": "other.example"}
-                )
-            ).status,
-            403,
-        )
-        with self.assertRaises(WSServerHandshakeError):
-            await self.client.ws_connect("/api/ws/chat/unknown", origin=self.origin)
-        for path in ["terminal/run", "files", "internal/wake", "screen/ws", "media"]:
+            "inbox",
+            "events",
+            "uploads/test",
+            "media",
+            "browser/windows",
+            "commands",
+            "routines",
+            "memories",
+        ):
+            self.assertEqual(self.client.get("/api/" + path).status_code, 401, path)
+        for path in (
+            "terminal/run",
+            "inbox/respond",
+            "chats",
+            "screen/lease/acquire",
+            "models/select",
+            "internal/wake",
+        ):
             self.assertEqual(
-                (await self.client.get("/api/" + path, headers=self.headers)).status,
-                404,
+                self.client.post(
+                    "/api/" + path, headers={"Origin": self.url}
+                ).status_code,
+                401,
+                path,
+            )
+        for path in ("screen/ws", "ws/chat/sample"):
+            with self.assertRaises(WebSocketDisconnect):
+                with self.client.websocket_connect(
+                    "wss://bridge.example/api/" + path, headers={"Origin": self.url}
+                ):
+                    self.fail("unpaired socket accepted")
+
+    def test_origin_and_host(self):
+        for headers in ({"Origin": "https://wrong.example"}, {"Host": "wrong.example"}):
+            self.assertEqual(
+                self.client.get(
+                    "/api/health", headers={**self.headers, **headers}
+                ).status_code,
+                403,
+            )
+        self.assertEqual(
+            self.client.post("/api/pair", json={"code": issue(self.db)}).status_code,
+            403,
+        )
+
+    def test_browser(self):
+        code = issue(self.db)
+
+        def pair():
+            return self.client.post(
+                "/api/pair", json={"code": code}, headers={"Origin": self.url}
             )
 
-    async def test_other_instance(self):
-        second = database(self.root / "second")
-        self.addCleanup(second.close)
-        client, _ = await self.open(second)
+        response = pair()
+        self.assertEqual(response.status_code, 200)
+        self.assertNotIn("token", response.json())
+        for flag in ("HttpOnly", "SameSite=strict", "Secure"):
+            self.assertIn(flag, response.headers["set-cookie"])
+        self.assertEqual(pair().status_code, 401)
+        self.assertEqual(self.client.get("/api/health").status_code, 200)
+        self.assertEqual(self.client.post("/api/logout").status_code, 403)
         self.assertEqual(
-            (await client.get("/api/chats", headers=self.headers)).status, 401
+            self.client.post("/api/logout", headers={"Origin": self.url}).status_code,
+            200,
         )
+        self.assertEqual(self.client.get("/api/device").status_code, 401)
+
+    def test_expiry_and_attempt_limit(self):
+        code = issue(self.db)
+        self.db.execute("UPDATE codes SET expires=0")
+        self.assertIsNone(redeem(self.db, code, "test"))
+        code = issue(self.db)
+        for _ in range(8):
+            self.assertIsNone(redeem(self.db, "incorrect", "test"))
+        self.assertIsNone(redeem(self.db, code, "test"))
+
+    def test_native_and_revoke(self):
+        result = self.client.post(
+            "/api/pair",
+            headers={"Authorization": "Bearer pair"},
+            json={"code": issue(self.db)},
+        )
+        self.assertNotIn("set-cookie", result.headers)
+        headers = {"Authorization": "Bearer " + result.json()["token"]}
         self.assertEqual(
-            (await self.client.get("/api/chats", headers=self.headers)).status, 200
+            self.client.get("/api/device", headers=headers).status_code, 200
         )
-
-    async def chat(self):
-        self.key = (
-            await (await self.client.post("/api/chats", headers=self.headers)).json()
-        )["id"]
-        self.url = "/api/ws/chat/" + self.key
-        ws = await self.client.ws_connect(self.url, headers=self.headers)
-        self.assertEqual((await ws.receive_json())["type"], "run_state")
-        return ws
-
-    async def test_revoke(self):
-        ws = await self.chat()
-        with self.assertRaises(WSServerHandshakeError):
-            await self.client.ws_connect(
-                self.url, headers=self.headers, origin="https://other.example"
-            )
         self.db.execute("DELETE FROM devices")
-        self.assertIn(
-            (await asyncio.wait_for(ws.receive(), 4)).type,
-            [WSMsgType.CLOSE, WSMsgType.CLOSED],
-        )
         self.assertEqual(
-            (await self.client.get("/api/chats", headers=self.headers)).status, 401
+            self.client.get("/api/device", headers=headers).status_code, 401
         )
 
-    async def test_chat(self):
-        ws = await self.chat()
-        model = await self.client.post(
-            "/api/models/select",
-            json={"sessionId": self.key, "modelId": "other"},
-            headers=self.headers,
+    def test_revoke_closes_live_chat(self):
+        with self.client.websocket_connect(
+            "wss://bridge.example/api/ws/chat/example", headers=self.headers
+        ) as ws:
+            self.assertEqual(ws.receive_json()["type"], "run_state")
+            self.db.execute("DELETE FROM devices")
+            with self.assertRaises(WebSocketDisconnect) as closed:
+                while True:
+                    ws.receive_json()
+            self.assertEqual(closed.exception.code, 4401)
+
+    def test_other_installation(self):
+        db = database(self.root / "other")
+        self.addCleanup(db.close)
+        auth = {"Authorization": "Bearer " + redeem(db, issue(db), "another")}
+        self.assertEqual(self.client.get("/api/device", headers=auth).status_code, 401)
+
+    def test_local_followups(self):
+        result = self.client.get("/api/attention", headers=self.headers)
+        self.assertEqual(result.status_code, 200)
+        self.assertEqual(result.json()["items"], [])
+        self.assertFalse(result.json()["sources"])
+
+    def test_model_and_context(self):
+        result = self.client.post(
+            "/api/chats", headers=self.headers, json={"title": "Sample"}
         )
-        self.assertEqual((await model.json())["modelId"], "other")
-        form = FormData()
-        form.add_field(
-            "file", b"test attachment", filename="notes.txt", content_type="text/plain"
+        self.assertEqual(result.status_code, 200)
+        self.assertEqual(result.json()["title"], "Sample")
+        self.assertIn("contextWindow", result.json())
+        self.assertIn("reasoningEffort", result.json())
+        self.assertEqual(
+            self.client.get("/api/inbox", headers=self.headers).json()[
+                "approvalsToInbox"
+            ],
+            True,
         )
-        file = await (
-            await self.client.post("/api/uploads", data=form, headers=self.headers)
-        ).json()
-        await ws.send_json({"type": "prompt", "text": "hello", "attachments": [file]})
-        self.assertEqual((await ws.receive_json())["type"], "turn_start")
-        self.assertIn("Jord", (await ws.receive_json())["text"])
-        self.assertEqual((await ws.receive_json())["type"], "done")
-        history = await (
-            await self.client.get(
-                f"/api/chats/{self.key}/messages", headers=self.headers
+
+    def test_no_private_integrations(self):
+        from bridge.server import app, _load_meta
+
+        self.assertFalse(
+            any(
+                "glucose" in route.path
+                for route in app.routes
+                if hasattr(route, "path")
             )
-        ).json()
-        self.assertEqual(len(history["messages"]), 2)
-        self.assertTrue(history["messages"][1]["content"].endswith("2"))
-        await ws.send_json({"type": "prompt", "text": "wait"})
-        await ws.receive_json()
-        await ws.send_json({"type": "cancel"})
-        self.assertEqual((await ws.receive_json())["type"], "cancelled")
-
-    async def test_approve_or_deny(self):
-        ws = await self.chat()
-        for choice, expected in [
-            ("allow_once", "selected"),
-            ("allow_always", "cancelled"),
-            ("deny", "cancelled"),
-        ]:
-            await ws.send_json({"type": "prompt", "text": "approve"})
-            await ws.receive_json()
-            req = (await ws.receive_json())["request"]
-            response = await self.client.post(
-                "/api/inbox/respond",
-                headers=self.headers,
-                json={
-                    "id": req["id"],
-                    "sessionId": self.key,
-                    "result": {"choice": choice},
-                },
-            )
-            self.assertTrue((await response.json())["ok"])
-            self.assertEqual((await ws.receive_json())["type"], "server_request_ack")
-            self.assertEqual((await ws.receive_json())["text"], expected)
-            self.assertEqual((await ws.receive_json())["type"], "done")
-
-    async def test_disconnect_denies(self):
-        ws = await self.chat()
-        await ws.send_json({"type": "prompt", "text": "approve"})
-        await ws.receive_json()
-        self.assertEqual((await ws.receive_json())["type"], "server_request")
-        await ws.close()
-        for _ in range(50):
-            history = await (
-                await self.client.get(
-                    f"/api/chats/{self.key}/messages", headers=self.headers
-                )
-            ).json()
-            if len(history["messages"]) == 2:
-                break
-            await asyncio.sleep(0.04)
-        self.assertEqual(history["messages"][-1]["content"], "cancelled")
+        )
+        self.assertEqual(_load_meta()["folders"], [])
+        self.assertEqual(_load_meta()["bots"], [])

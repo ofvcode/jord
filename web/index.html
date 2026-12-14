@@ -1,7 +1,120 @@
 <!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<link rel="icon" href="/icon.png"><meta name="theme-color" content="#090a0c"><title>Jord</title>
-</head>
-<body style="margin:0"><div id="root"></div><script type="module" src="/src/main.tsx"></script></body></html>
+<html lang="en" data-theme="dark" data-astryx-theme="midnight-black">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover"
+    />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Jord" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="theme-color" content="#000000" />
+    <meta name="description" content="Jord — mobile-first Hermes agent console built with Meta Astryx." />
+    <link rel="manifest" href="/manifest.webmanifest?v=2" />
+    <link rel="icon" type="image/png" sizes="512x512" href="/icon.png?v=2" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=2" />
+    <title>Jord</title>
+    <script>
+      (function () {
+        try {
+          var t = localStorage.getItem("jord_astryx_theme_v1") || "github";
+          var m = localStorage.getItem("jord_astryx_mode_v1") || "dark";
+          if (t === "gothic" || t === "github" || t === "midnight") m = "dark";
+          var attr = t === "github" ? "midnight-black" : t === "midnight" ? "midnight-black" : t;
+          document.documentElement.setAttribute("data-astryx-theme", attr);
+          if (m === "dark" || m === "light") {
+            document.documentElement.setAttribute("data-theme", m);
+          }
+          var resolvedLight =
+            m === "light" ||
+            (m === "system" && window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches);
+          document.documentElement.setAttribute("data-jord-scheme", resolvedLight ? "light" : "dark");
+        } catch (e) {}
+
+        var baselineFullH = 0;
+        var deferResize = false;
+        function computeBaselineFullH() {
+          var isStandalone =
+            window.navigator.standalone === true ||
+            (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches);
+          var fullH = window.innerHeight;
+          if (isStandalone && window.screen) {
+            var isLandscape = window.innerWidth > window.innerHeight;
+            var screenH = isLandscape
+              ? Math.min(window.screen.width, window.screen.height)
+              : Math.max(window.screen.width, window.screen.height);
+            if (screenH > fullH && screenH - fullH <= 110) {
+              fullH = screenH;
+            }
+          }
+          return fullH;
+        }
+        function syncAppHeight() {
+          try {
+            if (deferResize) return;
+            var active = document.activeElement;
+            var hasInputFocus = !!(
+              active &&
+              (active.tagName === "TEXTAREA" ||
+                active.tagName === "INPUT" ||
+                active.isContentEditable)
+            );
+            var vv = window.visualViewport;
+            var root = document.documentElement;
+            var curFull = computeBaselineFullH();
+            if (!baselineFullH || (!hasInputFocus && curFull >= baselineFullH)) {
+              baselineFullH = curFull;
+            }
+            var fullH = Math.max(baselineFullH, curFull);
+            var shrink = vv ? fullH - vv.height : 0;
+            var keyboardOpen = !!(vv && (shrink > 200 || (hasInputFocus && shrink > 140)));
+
+            if (keyboardOpen && vv) {
+              root.style.setProperty("--jord-app-h", Math.round(vv.height) + "px");
+              root.style.setProperty("--jord-app-top", Math.max(0, Math.round(vv.offsetTop)) + "px");
+              root.setAttribute("data-keyboard-open", "true");
+            } else {
+              root.style.setProperty("--jord-app-h", Math.round(fullH) + "px");
+              root.style.setProperty("--jord-app-top", "0px");
+              root.removeAttribute("data-keyboard-open");
+              if (window.scrollY !== 0) {
+                window.scrollTo(0, 0);
+              }
+            }
+          } catch (e) {}
+        }
+        window.__jordViewport = {
+          sync: syncAppHeight,
+          setDefer: function (next) {
+            deferResize = !!next;
+            if (!deferResize) syncAppHeight();
+          },
+          getFullHeight: function () {
+            return Math.max(baselineFullH, computeBaselineFullH());
+          },
+        };
+        syncAppHeight();
+        window.addEventListener("resize", syncAppHeight);
+        window.addEventListener("orientationchange", function () {
+          baselineFullH = 0;
+          setTimeout(syncAppHeight, 120);
+        });
+        window.addEventListener("focusout", function () {
+          setTimeout(syncAppHeight, 60);
+          setTimeout(syncAppHeight, 220);
+          setTimeout(syncAppHeight, 400);
+        });
+        if (window.visualViewport) {
+          window.visualViewport.addEventListener("resize", syncAppHeight);
+          window.visualViewport.addEventListener("scroll", syncAppHeight);
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

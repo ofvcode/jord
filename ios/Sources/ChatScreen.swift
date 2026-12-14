@@ -7,7 +7,11 @@ struct ChatScreen: View {
     @State private var chat: Conversation
     @State private var headerModels = false
     @State private var modelOptions: [ModelCatalog.Option] = []
+    @State private var providerUsage: [ProviderUsage.Card] = []
+    @State private var watch: Windows.Window?
     @State private var review: Inbox.Item?
+    @State private var showingFollowUps = false
+    @State private var showingWakeups = false
     @State private var reconnect = UUID()
     @Environment(\.scenePhase) private var phase
     @Environment(\.colorScheme) private var colorScheme
@@ -17,6 +21,11 @@ struct ChatScreen: View {
         _chat = State(initialValue: Conversation(api: hub.api, session: session))
     }
 
+    private var children: [SessionSummary] {
+        hub.sessions.filter { $0.parentSessionId == chat.session.id && $0.isSubagent == true }
+    }
+
+    private var window: Windows.Window? { hub.windows.first { $0.id == chat.session.id } }
     private var request: Inbox.Item? { hub.requests.first { $0.sessionId == chat.session.id } }
 
     private var contextPercent: Int? {
@@ -25,7 +34,28 @@ struct ChatScreen: View {
     }
 
     var body: some View {
-        MessageTimeline(chat: chat)
+        let preview = chat.browserPreview(window)
+        let browsing = phase == .active && chat.isBrowsing
+        VStack(spacing: 0) {
+            // Keep the transcript in its own viewport. A top safe-area inset
+            // alone still lets messages scroll underneath the controls.
+            if chat.wakeupCount > 0 || chat.missedWakeup != nil {
+                WakeupHeader(chat: chat) { showingWakeups = true }
+            }
+            MessageTimeline(chat: chat, browser: preview.map { target in
+                LiveBrowserPreview(window: target, watching: watch != nil) { watch = target }
+            })
+            .safeAreaInset(edge: .top, spacing: 0) {
+                if let window, preview == nil {
+                    liveBrowserBanner(window)
+                        .padding(.horizontal, 12)
+                        .padding(.top, 4)
+                        .padding(.bottom, 6)
+                        .transition(.opacity.combined(with: .offset(y: -10)))
+                }
+            }
+            .jordAnimate(window?.id, ChatMotion.layout)
+        }
             .background(JordPalette.canvas(colorScheme).ignoresSafeArea())
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 VStack(spacing: 8) {
@@ -50,7 +80,7 @@ struct ChatScreen: View {
                     if chat.needsInput || request != nil {
                         Button {
                             if let request { review = request }
-                            else { Task { await hub.refresh() } }
+                            else { fullChat() }
                         } label: {
                             Label("Review approval request", systemImage: "hand.raised.fill")
                                 .font(.subheadline.bold())
@@ -70,7 +100,7 @@ struct ChatScreen: View {
                             .padding(.vertical, 10)
                             .jordGlass(radius: 18)
                     } else {
-                        Composer(chat: chat, modelOptions: $modelOptions)
+                        Composer(chat: chat, modelOptions: $modelOptions, providerUsage: $providerUsage)
                     }
                 }
                 .padding(.horizontal, 12)
@@ -114,33 +144,165 @@ struct ChatScreen: View {
                         }
                     }
                     .buttonStyle(.plain)
-                    .accessibilityHint("Choose model")
+                    .accessibilityHint("Choose model and reasoning")
                     .popover(isPresented: $headerModels, arrowEdge: .top) { modelPicker }
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Menu {
+                        if let window {
+                            Button("Watch browser", systemImage: "display") { watch = window }
+                        }
+                        Button("Model & reasoning", systemImage: "cpu") { headerModels = true }
+                        if chat.session.showsFollowUps {
+                            Button("Follow-ups", systemImage: "checklist") { showingFollowUps = true }
+                        }
+                        Button("Wakeups", systemImage: "alarm") { showingWakeups = true }
+                        Button("Compress context", systemImage: "arrow.down.right.and.arrow.up.left") {
+                            Task { await chat.compress() }
+                        }
+                        .disabled(!chat.connected || chat.running || chat.sending || chat.compression != nil)
+                        Button("Fork chat", systemImage: "arrow.triangle.branch") {
+                            Task { await hub.create(from: chat.session.id) }
+                        }.disabled(hub.creating)
+                        Button("Open in full web view", systemImage: "safari") { fullChat() }
+                        if let parent = chat.session.parentSessionId, hub.sessions.contains(where: { $0.id == parent }) {
+                            Button("Parent session", systemImage: "arrow.turn.up.left") { hub.path = [parent] }
+                        }
+                        if !children.isEmpty {
+                            Section("Subagents") {
+                                ForEach(children) { child in
+                                    Button(child.name, systemImage: child.isRunning == true ? "waveform" : "arrow.turn.down.right") {
+                                        hub.path.append(child.id)
+                                    }
+                                }
+                            }
+                        }
+                    } label: { Image(systemName: "ellipsis") }
+                    .accessibilityLabel("Session actions")
                 }
             }
             .task(id: phase == .background ? nil : reconnect) {
                 if phase != .background { await chat.listen() }
             }
+            .task(id: browsing ? chat.live?.id : nil) {
+                guard phase == .active, chat.running else { return }
+                // Short browser actions can finish before the first poll returns.
+                // Refresh once more when browsing stops to catch the final tab.
+                while !Task.isCancelled {
+                    await hub.refreshWindows()
+                    guard browsing else { return }
+                    try? await Task.sleep(for: .seconds(2))
+                }
+            }
             .onDisappear { chat.disconnect() }
             .onChange(of: chat.needsInput) { _, _ in Task { await hub.refresh() } }
             .onChange(of: chat.running) { _, _ in Task { await hub.refresh() } }
+            .sheet(item: $watch) { WindowInspector(hub: hub, original: $0) }
+            .sheet(isPresented: $showingFollowUps) { FollowUpSheet(api: chat.api) }
+            .sheet(isPresented: $showingWakeups, onDismiss: { Task { await hub.refresh() } }) {
+                WakeupSheet(chat: chat)
+            }
             .sheet(item: $review, onDismiss: { reconnect = UUID() }) { RequestReview(hub: hub, item: $0) }
+            .onChange(of: hub.web?.id) { _, id in if id == nil { reconnect = UUID() } }
     }
 
     private var modelPicker: some View {
-        ModelPickerPopover(chat: chat, options: $modelOptions)
+        ModelPickerPopover(chat: chat, options: $modelOptions, cards: $providerUsage)
             .presentationCompactAdaptation(.popover)
     }
 
+    private func liveBrowserBanner(_ window: Windows.Window) -> some View {
+        HStack(spacing: 10) {
+            Button { watch = window } label: {
+                HStack(spacing: 8) {
+                    if window.paused {
+                        Image(systemName: "pause.fill").font(.caption2).foregroundStyle(.orange)
+                    } else {
+                        LivePulseDot(color: window.status == "working" ? .green : .blue, size: 7)
+                    }
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(window.hostLabel)
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.primary)
+                            .lineLimit(1)
+                        if let latest = window.actions?.first {
+                            Text("\(latest.v ?? "step") \(latest.d ?? "")")
+                                .contentTransition(.opacity)
+                                .jordAnimate(latest.id)
+                                .font(.caption2.monospaced())
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
+                        } else {
+                            Text(window.paused ? "Browser paused" : "Live browser window")
+                                .font(.caption2)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                }
+            }
+            .buttonStyle(.plain)
+
+            Spacer(minLength: 4)
+
+            Button("Watch") { watch = window }
+                .font(.caption.weight(.semibold))
+                .padding(.horizontal, 9)
+                .padding(.vertical, 5)
+                .background(.primary.opacity(0.08), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .buttonStyle(.plain)
+
+            Button("Take over") { Task { await hub.takeOver(window) } }
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.blue)
+                .padding(.horizontal, 9)
+                .padding(.vertical, 5)
+                .background(Color.blue.opacity(0.16), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .buttonStyle(.plain)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .jordGlass(radius: 16, interactive: true)
+    }
+
+    private func fullChat() {
+        hub.web = WebDestination(tab: "chat", sessionID: chat.session.id)
+    }
 }
+
+private struct WakeupHeader: View {
+    let chat: Conversation
+    let openWakeups: () -> Void
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        let canvas = JordPalette.canvas(scheme)
+        WakeupButton(chat: chat, open: openWakeups)
+            .padding(.horizontal, 8)
+            .padding(.bottom, 2)
+            .frame(maxWidth: .infinity)
+            .background(canvas)
+            .overlay(alignment: .bottom) {
+                LinearGradient(colors: [canvas, canvas.opacity(0)], startPoint: .top, endPoint: .bottom)
+                    .frame(height: 10).offset(y: 10)
+                    .allowsHitTesting(false)
+            }
+            .zIndex(1)
+    }
+}
+
+// MARK: - Message Timeline
 
 private struct MessageTimeline: View {
     let chat: Conversation
+    let browser: LiveBrowserPreview?
     @Environment(Workspace.self) private var hub
     @State private var scroll = TimelineScroll()
     @State private var expanded = false
     @State private var selectedActivity: TurnActivity?
 
+    private func forkChat() {
+        Task { await hub.create(from: chat.session.id) }
+    }
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -167,7 +329,8 @@ private struct MessageTimeline: View {
                     ForEach(section, id: \.presentationID) { row in
                         MessageRow(line: row.line, api: chat.api, sessionID: chat.session.id, fallbackModel: chat.session.model,
                                    status: row.isLive ? (chat.toolPreview?.label ?? chat.activity) : nil,
-                                   activity: row.activity,
+                                   fork: row.id == rows.last?.id && !chat.running && !hub.creating ? forkChat : nil,
+                                   activity: row.activity, browser: row.isLive ? browser : nil,
                                    openActivity: { selectedActivity = $0 })
                             .modifier(MessageEntrance(timestamp: row.line.timestamp,
                                 outgoing: row.line.role == "user", enabled: chat.connected && !chat.loading))
@@ -266,6 +429,7 @@ private struct MessageTimeline: View {
 private struct Composer: View {
     @Bindable var chat: Conversation
     @Binding var modelOptions: [ModelCatalog.Option]
+    @Binding var providerUsage: [ProviderUsage.Card]
     @State private var models = false
     @State private var photo: PhotosPickerItem?
     @State private var pickingPhoto = false
@@ -284,7 +448,7 @@ private struct Composer: View {
                     .transition(ChatMotion.lift)
             }
 
-            let placeholder = chat.running ? "Next message…" : "Message Jord…"
+            let placeholder = chat.running ? "Steer Jord…" : "Message Jord…"
             DraftField(chat: chat, input: input, placeholder: placeholder)
                 .overlay(alignment: .topLeading) {
                     if chat.draft.isEmpty {
@@ -297,6 +461,7 @@ private struct Composer: View {
 
             HStack(spacing: 4) {
                 attachmentMenu
+                quota
                 Spacer(minLength: 0)
                 modelPickerButton
                 sendControls(canSend: canSend, hasContent: hasContent)
@@ -338,11 +503,6 @@ private struct Composer: View {
     }
 
     private func attach(_ data: Data, name: String, mime: String) async throws {
-        guard chat.attachments.count < 4 else { throw BridgeError("Send up to four attachments at once.") }
-        if mime.hasPrefix("image/"), !["image/jpeg", "image/png", "image/gif", "image/webp"].contains(mime) {
-            guard let jpeg = UIImage(data: data)?.jpegData(compressionQuality: 0.85) else { throw BridgeError("Choose a supported image.") }
-            return try await attach(jpeg, name: "Photo.jpg", mime: "image/jpeg")
-        }
         guard mime.hasPrefix("image/") else {
             let item = try await chat.api.upload(data, name: name, mime: mime)
             chat.attachments.append(item)
@@ -416,6 +576,23 @@ private struct Composer: View {
                 .disabled(chat.running)
             Button("Choose file", systemImage: "folder") { importing = true }
                 .disabled(chat.running)
+            Divider()
+            Section("Commands") {
+                Button("Compress context", systemImage: "arrow.down.right.and.arrow.up.left") {
+                    Task { await chat.compress() }
+                }
+                .disabled(!chat.connected || chat.running || chat.sending || chat.compression != nil)
+                if chat.running {
+                    Button("/queue — queue next prompt", systemImage: "text.append") {
+                        chat.draft = "/queue "
+                        input.view?.becomeFirstResponder()
+                    }
+                    Button("/btw — quick side question", systemImage: "bubble.left") {
+                        chat.draft = "/btw "
+                        input.view?.becomeFirstResponder()
+                    }
+                }
+            }
         } label: {
             Group {
                 if uploading {
@@ -452,7 +629,7 @@ private struct Composer: View {
             .disabled(!chat.connected)
         }
 
-        if !chat.running {
+        if !chat.running || hasContent {
             Button {
                 Task {
                     await chat.submit()
@@ -472,9 +649,33 @@ private struct Composer: View {
             }
             .buttonStyle(JordPressStyle(scale: 0.88))
             .transition(ChatMotion.control)
-            .accessibilityLabel("Send")
+            .accessibilityLabel(chat.running ? "Steer" : "Send")
             .disabled(!canSend)
             .keyboardShortcut(.return, modifiers: .command)
+        }
+    }
+
+    private var quota: some View {
+        let provider = ModelProvider.key(chat.session.model ?? "")
+        let windows = providerUsage.first { $0.slug == provider }?.orderedGroups(
+            model: chat.session.model ?? "", query: ""
+        ).first?.windows ?? []
+        return VStack(alignment: .leading, spacing: 1) {
+            if let left = windows.first(where: { $0.period == "5h" || $0.period == "Session" })?.remaining {
+                Text("5h \(left)%").accessibilityLabel("5 hours, \(left) percent left")
+            }
+            if let left = windows.first(where: { $0.period == "Weekly" })?.remaining {
+                Text("Week \(left)%").accessibilityLabel("Weekly, \(left) percent left")
+            }
+        }
+        .lineLimit(1).font(.caption2.monospacedDigit()).foregroundStyle(.secondary)
+        .task(id: provider) {
+            while !Task.isCancelled {
+                let result: ProviderUsage? = try? await chat.api.request("usage", query: [.init(name: "days", value: "7")])
+                if Task.isCancelled { return }
+                providerUsage = result?.providers ?? []
+                try? await Task.sleep(for: .seconds(60))
+            }
         }
     }
 
@@ -503,10 +704,10 @@ private struct Composer: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(JordPressStyle())
-        .accessibilityLabel("Choose model")
+        .accessibilityLabel("Choose model and reasoning")
         .accessibilityValue(effort.isEmpty ? name : "\(name), \(effort)")
         .popover(isPresented: $models, arrowEdge: .bottom) {
-            ModelPickerPopover(chat: chat, options: $modelOptions)
+            ModelPickerPopover(chat: chat, options: $modelOptions, cards: $providerUsage)
                 .presentationCompactAdaptation(.popover)
         }
     }

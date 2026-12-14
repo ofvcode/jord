@@ -22,8 +22,8 @@ Open that same address and pair. A 403 often means the proxy changed the host or
 
 ## What a paired device can do
 
-All paired devices share one owner’s Jord conversations and can ask that Hermes to use its tools. Treat access like access to your agent. Jord offers **Allow once** or **Deny** when Hermes asks. Unanswered requests expire after 90 seconds or when the last chat viewer disconnects. Hermes controls which actions require approval.
+**Only pair devices you trust with the host account.** Each one can read the selected Hermes profile’s history, send messages, browse files, run terminal commands and control the bot desktop when available. All paired devices share one owner. Ask mode routes tool approvals to the inbox by default. Auto is optional. These modes do not limit direct terminal access.
 
-Device sessions last 90 days. The browser uses an HTTP-only, same-site cookie. iOS uses Keychain. Disconnect removes the session when the bridge is reachable. Revoke a lost or offline device from the host. Revocation closes its streams but may leave an already submitted task running.
+Sessions last 90 days. Web and Windows use an HTTP-only, same-site cookie. iOS keeps its credential in Keychain. Use Disconnect while online or revoke a device from the host. Revocation closes live chat sockets. Already submitted work may keep running.
 
-The bridge stores Jord chat history, device credential hashes and temporary uploads under `~/.local/share/jord` by default. Protect that directory and its backups. Images are limited to 8 MB each and UTF-8 text files to 256 KB, with four attachments per message. Pending uploads expire after 30 minutes. Hermes and the chosen model provider receive the submitted content. The history list covers chats created through this bridge.
+Jord stores device credential hashes, local metadata and the default workspace under `~/.local/share/jord` (override with `JORD_DATA`). Hermes history, uploads, settings and wakeups live under `HERMES_HOME` (normally `~/.hermes`). Protect both directories and their backups. Messages and attachments go to your Hermes and its configured providers.

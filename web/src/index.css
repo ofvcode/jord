@@ -1,0 +1,6495 @@
+/* Official Astryx CSS Cascade: fonts -> reset -> core -> themes (optional themes lazy-loaded in themes.ts) */
+@import "@astryxdesign/theme-neutral/fonts.css";
+
+@import "@astryxdesign/core/reset.css";
+@import "@astryxdesign/core/astryx.css";
+
+@import "@astryxdesign/theme-neutral/theme.css";
+
+:root {
+  --jord-topbar-h: 48px;
+  --jord-tabbar-h: 48px;
+}
+
+@supports (-webkit-touch-callout: none) {
+  @media all and (display-mode: standalone) {
+    :root {
+      --jord-app-h: calc(100vh + env(safe-area-inset-top, 0px));
+    }
+  }
+}
+
+html,
+body,
+#root {
+  height: var(--jord-app-h, 100%);
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background-color: var(--color-background-body);
+  color: var(--color-text-primary);
+  font-family: var(--font-family-body);
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+:root {
+  --color-text-tertiary: color-mix(in srgb, var(--color-text-secondary) 75%, transparent);
+}
+
+/* Mobile-first edge-to-edge app shell; tracks visualViewport cleanly when iOS keyboard opens */
+.jord-shell {
+  position: fixed;
+  top: var(--jord-app-top, 0px);
+  left: 0;
+  right: 0;
+  height: var(--jord-app-h, 100%);
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 780px;
+  margin-inline: auto;
+  background-color: var(--color-background-body);
+  overflow: hidden;
+}
+
+@media (min-width: 781px) {
+  .jord-shell {
+    border-inline: 1px solid var(--color-border);
+  }
+}
+
+.jord-topbar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-2);
+  padding-top: calc(env(safe-area-inset-top, 0px) + 4px);
+  padding-bottom: 6px;
+  padding-inline: 10px;
+  background-color: var(--color-background-body);
+  border-bottom: 1px solid color-mix(in srgb, var(--color-border) 65%, transparent);
+  z-index: 40;
+}
+
+.jord-identity-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.jord-topbar-sub-parent-btn {
+  border: 1px solid color-mix(in srgb, var(--color-border) 75%, transparent);
+  background: color-mix(in srgb, var(--color-text-primary) 5%, transparent);
+  border-radius: 999px;
+  padding: 2px 8px;
+  cursor: pointer;
+  font-family: var(--font-family-body);
+  color: var(--color-text-secondary);
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.jord-topbar-sub-parent-btn:hover {
+  background: color-mix(in srgb, var(--color-text-primary) 10%, transparent);
+  color: var(--color-text-primary);
+}
+
+.jord-identity-trigger {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px 4px 6px;
+  border-radius: var(--radius-full);
+  border: 1px solid transparent;
+  background-color: transparent;
+  color: var(--color-text-primary);
+  cursor: pointer;
+  min-width: 0;
+  max-width: 68%;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.jord-identity-trigger:hover,
+.jord-identity-trigger:active {
+  background-color: color-mix(in srgb, var(--color-text-primary) 7%, transparent);
+  border-color: color-mix(in srgb, var(--color-border) 55%, transparent);
+}
+
+.jord-identity-trigger:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* Clean cyan/blue left-to-right opacity shimmer for live working status */
+@keyframes jord-shimmer-ltr {
+  0% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+.jord-status-shimmer {
+  font-weight: 500;
+  background-image: linear-gradient(
+    90deg,
+    rgba(56, 189, 248, 0.42) 0%,
+    rgba(56, 189, 248, 0.46) 36%,
+    rgba(125, 236, 255, 1) 50%,
+    rgba(56, 189, 248, 0.46) 64%,
+    rgba(56, 189, 248, 0.42) 100%
+  );
+  background-size: 260% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  animation: jord-shimmer-ltr 1.65s ease-in-out infinite;
+}
+
+:is([data-theme="light"], [data-jord-scheme="light"]) .jord-status-shimmer {
+  background-image: linear-gradient(
+    90deg,
+    rgba(2, 132, 199, 0.48) 0%,
+    rgba(2, 132, 199, 0.55) 36%,
+    rgba(6, 182, 212, 1) 50%,
+    rgba(2, 132, 199, 0.55) 64%,
+    rgba(2, 132, 199, 0.48) 100%
+  );
+}
+
+.jord-status-offline {
+  font-weight: 500;
+  color: var(--color-error, #f85149);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jord-status-shimmer {
+    animation: none;
+    background-image: none;
+    color: #38bdf8;
+    -webkit-text-fill-color: #38bdf8;
+  }
+}
+
+.jord-main {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  overflow: hidden;
+}
+
+.jord-scroll-page {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: var(--spacing-3) var(--spacing-4);
+  padding-bottom: calc(var(--spacing-6) + env(safe-area-inset-bottom, 0px));
+}
+
+/* Split-Rail Sidebar (Option 2) + Pill Search Header (Option 3) */
+.jord-drawer-split {
+  display: flex;
+  flex-direction: row;
+  height: 100%;
+  min-height: 0;
+  width: 100%;
+}
+
+.jord-drawer-rail {
+  width: 56px;
+  flex: 0 0 56px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding-top: calc(env(safe-area-inset-top, 0px) + 12px);
+  padding-bottom: max(14px, env(safe-area-inset-bottom, 0px));
+  background-color: var(--color-background-body);
+  border-right: 1px solid color-mix(in srgb, var(--color-border) 70%, transparent);
+}
+
+.jord-rail-brand {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  border-radius: 9px;
+  overflow: hidden;
+  cursor: pointer;
+  margin-bottom: 6px;
+  transition: transform 120ms ease;
+}
+
+.jord-rail-brand img {
+  display: block;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  object-fit: cover;
+}
+
+.jord-rail-brand:active {
+  transform: scale(0.93);
+}
+
+.jord-rail-btn {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease, transform 120ms ease;
+}
+
+.jord-rail-btn:active {
+  transform: scale(0.93);
+}
+
+.jord-rail-btn[aria-current="page"] {
+  background-color: color-mix(in srgb, var(--color-text-primary) 10%, transparent);
+  color: var(--color-text-primary);
+}
+
+.jord-rail-btn[aria-current="page"]::before {
+  content: "";
+  position: absolute;
+  left: -8px;
+  top: 10px;
+  bottom: 10px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background-color: #38bdf8;
+}
+
+.jord-rail-dot {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background-color: #38bdf8;
+}
+
+.jord-rail-status {
+  position: absolute;
+  bottom: 8px;
+  right: 8px;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background-color: #3fb950;
+  box-shadow: 0 0 0 1.5px var(--color-background-body);
+}
+
+.jord-rail-status.is-offline {
+  background-color: var(--color-error, #f85149);
+}
+
+.jord-rail-spacer {
+  flex: 1 1 auto;
+}
+
+.jord-drawer-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  padding-top: calc(env(safe-area-inset-top, 0px) + 10px);
+  background-color: var(--color-background-body);
+}
+
+.jord-drawer-topbar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px 10px;
+}
+
+.jord-drawer-search {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 36px;
+  border-radius: 999px;
+  background-color: color-mix(in srgb, var(--color-text-primary) 6%, var(--color-background-body));
+  border: 1px solid color-mix(in srgb, var(--color-border) 80%, transparent);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 11px;
+}
+
+.jord-drawer-search-icon {
+  color: var(--color-text-secondary);
+  flex-shrink: 0;
+  opacity: 0.75;
+}
+
+.jord-drawer-search input {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-primary);
+  font-family: var(--font-family-body);
+  font-size: 13.5px;
+  outline: none;
+  padding: 0;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.jord-drawer-search input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+}
+
+.jord-drawer-search input::placeholder {
+  color: var(--color-text-secondary);
+  opacity: 0.75;
+}
+
+.jord-drawer-search-clear {
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  border: 0;
+  background-color: color-mix(in srgb, var(--color-text-primary) 12%, transparent);
+  color: var(--color-text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  padding: 0;
+}
+
+.jord-drawer-compose {
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--color-border) 90%, transparent);
+  background-color: color-mix(in srgb, var(--color-text-primary) 7%, var(--color-background-body));
+  color: var(--color-text-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 140ms ease, transform 120ms ease;
+}
+
+.jord-drawer-compose:active {
+  transform: scale(0.93);
+  background-color: color-mix(in srgb, var(--color-text-primary) 14%, var(--color-background-body));
+}
+
+.jord-drawer-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 2px 8px max(18px, calc(env(safe-area-inset-bottom, 0px) + 10px));
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.jord-drawer-section {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.jord-drawer-sec-label {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+  opacity: 0.72;
+  padding: 2px 9px 4px;
+}
+
+.jord-drawer-row {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-primary);
+  font-family: var(--font-family-body);
+  font-size: 13.5px;
+  padding: 8px 9px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+
+.jord-drawer-row:active {
+  background-color: color-mix(in srgb, var(--color-text-primary) 6%, transparent);
+}
+
+.jord-drawer-row.is-active {
+  background-color: color-mix(in srgb, var(--color-text-primary) 10%, transparent);
+  font-weight: 600;
+}
+
+.jord-drawer-row-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.jord-drawer-row-meta {
+  flex: 0 0 auto;
+  font-size: 11px;
+  color: var(--color-text-secondary);
+  opacity: 0.7;
+  white-space: nowrap;
+}
+
+/* Nested collapsible subagent drawer under parent threads */
+.jord-drawer-thread-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.jord-sub-drawer {
+  margin: 1px 0 4px 15px;
+  padding-left: 8px;
+  border-left: 1.5px solid color-mix(in srgb, var(--color-border) 80%, transparent);
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.jord-sub-toggle {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-family: var(--font-family-body);
+  font-size: 11.5px;
+  font-weight: 500;
+  padding: 3px 6px;
+  border-radius: 7px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  text-align: left;
+  cursor: pointer;
+  opacity: 0.78;
+  transition: opacity 120ms ease, background-color 120ms ease, color 120ms ease;
+}
+
+.jord-sub-toggle:hover,
+.jord-sub-toggle.has-active {
+  opacity: 1;
+  color: var(--color-text-primary);
+  background-color: color-mix(in srgb, var(--color-text-primary) 5%, transparent);
+}
+
+.jord-sub-chev {
+  flex: 0 0 auto;
+  opacity: 0.75;
+}
+
+.jord-sub-toggle-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.jord-sub-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin-top: 1px;
+}
+
+.jord-sub-row {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-family: var(--font-family-body);
+  font-size: 12.25px;
+  padding: 5px 7px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.jord-sub-row:hover {
+  color: var(--color-text-primary);
+  background-color: color-mix(in srgb, var(--color-text-primary) 6%, transparent);
+}
+
+.jord-sub-row.is-active {
+  color: var(--color-text-primary);
+  background-color: color-mix(in srgb, var(--color-text-primary) 10%, transparent);
+  font-weight: 600;
+}
+
+.jord-sub-branch {
+  flex: 0 0 auto;
+  opacity: 0.55;
+}
+
+.jord-topbar-sub-parent {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  line-height: 1.2;
+  color: var(--color-text-secondary);
+  max-width: 210px;
+  cursor: pointer;
+}
+
+.jord-topbar-sub-parent span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.jord-topbar-sub-parent:hover {
+  color: var(--color-text-primary);
+}
+
+/* Chat viewport fills remaining space cleanly */
+.jord-chat-host {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  overflow: hidden;
+}
+
+.jord-chat-host > div {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+}
+
+/* Keep composer anchored flush to bottom of .jord-shell (which shrinks cleanly above iOS keyboard) */
+.jord-chat-host .astryx-chat-layout > div:first-child {
+  padding-bottom: 4px !important;
+}
+
+.jord-chat-host .astryx-chat-layout > div:last-child {
+  bottom: 0 !important;
+  padding-bottom: max(6px, calc(env(safe-area-inset-bottom, 0px) - 10px));
+  background-color: var(--color-background-body);
+}
+
+html[data-keyboard-open="true"] .jord-chat-host .astryx-chat-layout > div:last-child {
+  padding-bottom: 4px;
+}
+
+/* Suppress jarring white focus outlines on touch screens & chat window edges */
+@media (pointer: coarse) {
+  :root,
+  [data-astryx-theme] {
+    --focus-outline-width: 0px;
+    --focus-outline-style: none;
+    --focus-outline-color: transparent;
+  }
+}
+
+/* Suppress jarring focus rings on mouse/touch clicks while preserving keyboard :focus-visible */
+.jord-chat-host *:focus:not(:focus-visible),
+.jord-chat-host .astryx-chat-layout:focus,
+.jord-chat-host .astryx-chat-layout:focus-visible {
+  outline: none !important;
+  outline-width: 0 !important;
+  outline-color: transparent !important;
+}
+
+.jord-chat-host button:focus-visible,
+.jord-chat-host a:focus-visible,
+.jord-chat-host input:focus-visible,
+.jord-chat-host textarea:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* Keep the chat composer border calm and subtle when typing instead of glowing bright white */
+.jord-chat-host .astryx-chat-composer > div:focus-within,
+.jord-chat-host .astryx-chat-composer > div:hover {
+  border-color: var(--color-border-emphasized) !important;
+  box-shadow: none !important;
+  outline: none !important;
+}
+
+.jord-assistant-turn {
+  contain: layout style;
+}
+
+.jord-work-rail {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  margin-top: 6px;
+  margin-left: 6px;
+  padding-left: 12px;
+  border-left: 1px solid var(--color-border-emphasized);
+}
+
+.jord-work-thought {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+}
+
+.jord-work-tools {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+}
+
+/* Crisp compact Markdown typography inside assistant turns (Jord + Grok Bots) */
+.jord-chat-host p {
+  font-size: 14.75px;
+  line-height: 1.48;
+}
+
+.jord-assistant-turn > .astryx-markdown {
+  color: var(--color-text-primary);
+}
+
+.jord-assistant-turn > .astryx-markdown .astryx-markdown-paragraph,
+.jord-assistant-turn > .astryx-markdown p {
+  font-size: 14.75px;
+  line-height: 1.48;
+  color: var(--color-text-primary);
+  margin-block: 0 9px;
+}
+
+.jord-assistant-turn > .astryx-markdown strong,
+.jord-assistant-turn > .astryx-markdown b {
+  color: var(--color-text-primary);
+  font-weight: 650;
+}
+
+.jord-assistant-turn > .astryx-markdown > :last-child,
+.jord-assistant-turn > .astryx-markdown .astryx-markdown-paragraph:last-child,
+.jord-assistant-turn > .astryx-markdown p:last-child {
+  margin-bottom: 0;
+}
+
+/* Fix Astryx headingLevelStart={3} scale (no bottom divider line) */
+.jord-assistant-turn > .astryx-markdown .astryx-markdown-heading {
+  color: var(--color-text-primary);
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  line-height: 1.28;
+}
+
+.jord-assistant-turn > .astryx-markdown .astryx-markdown-heading[data-level="1"],
+.jord-assistant-turn > .astryx-markdown .astryx-markdown-heading[data-level="2"] {
+  font-size: 18px;
+}
+
+.jord-assistant-turn > .astryx-markdown .astryx-markdown-heading[data-level="3"] {
+  font-size: 17.5px;
+}
+
+.jord-assistant-turn > .astryx-markdown .astryx-markdown-heading[data-level="4"] {
+  font-size: 16.5px;
+}
+
+.jord-assistant-turn > .astryx-markdown .astryx-markdown-heading[data-level="5"] {
+  font-size: 15.5px;
+}
+
+.jord-assistant-turn > .astryx-markdown .astryx-markdown-heading[data-level="6"] {
+  font-size: 14.5px;
+}
+
+.jord-assistant-turn > .astryx-markdown > div:has(> .astryx-markdown-heading),
+.jord-assistant-turn > .astryx-markdown h3,
+.jord-assistant-turn > .astryx-markdown h4,
+.jord-assistant-turn > .astryx-markdown h5 {
+  margin-top: 14px;
+  margin-bottom: 5px;
+}
+
+.jord-assistant-turn > .astryx-markdown > div:has(> .astryx-markdown-heading):first-child,
+.jord-assistant-turn > .astryx-markdown > h3:first-child,
+.jord-assistant-turn > .astryx-markdown > h4:first-child,
+.jord-assistant-turn > .astryx-markdown > h5:first-child {
+  margin-top: 0;
+}
+
+/* Compact scannable lists with centered markers */
+.jord-assistant-turn > .astryx-markdown .astryx-markdown-list,
+.jord-assistant-turn > .astryx-markdown ul,
+.jord-assistant-turn > .astryx-markdown ol,
+.jord-assistant-turn > .astryx-markdown blockquote,
+.jord-assistant-turn > .astryx-markdown pre {
+  margin-block: 5px 10px;
+}
+
+.jord-assistant-turn > .astryx-markdown .astryx-list-item {
+  font-size: 14.5px;
+  line-height: 1.46;
+  color: var(--color-text-primary);
+  padding: 2.5px 0;
+  align-items: flex-start;
+}
+
+.jord-assistant-turn > .astryx-markdown .astryx-list-item > span:first-child {
+  height: 1.46em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 0;
+}
+
+.jord-assistant-turn > .astryx-markdown .astryx-list[data-list-style="disc"] .astryx-list-item > span:first-child > span {
+  opacity: 0.72;
+  transform: scale(0.84);
+}
+
+.jord-assistant-turn > .astryx-markdown .astryx-list:not([data-list-style="disc"]) .astryx-list-item > span:first-child {
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.jord-assistant-turn > .astryx-markdown hr {
+  border: 0;
+  border-top: 1px solid color-mix(in srgb, var(--color-border) 75%, transparent);
+  margin-block: 12px;
+}
+
+.jord-assistant-turn > .astryx-markdown blockquote {
+  padding-inline-start: 11px;
+  margin-block: 12px 14px;
+}
+
+.jord-assistant-turn > .astryx-markdown blockquote .astryx-markdown-paragraph,
+.jord-assistant-turn > .astryx-markdown blockquote p,
+.jord-assistant-turn > .astryx-markdown blockquote .astryx-list-item {
+  font-size: 13.25px;
+  line-height: 1.44;
+}
+
+/* Inline code only — never match <code> descendants inside <pre> (Astryx CodeBlock) */
+.jord-chat-host code:not(pre code) {
+  font-size: 0.85em;
+  padding: 0.5px 4px;
+  border-radius: 4.5px;
+  background-color: color-mix(in srgb, var(--color-text-primary) 7.5%, transparent);
+  color: var(--color-text-primary);
+}
+
+/* Clean right-aligned user prompt (soft whisper tint, no jarring pipe bar) */
+.jord-user-turn-text {
+  text-align: left;
+  padding: 7px 12px;
+  border-radius: 18px 18px 4px 18px;
+  background-color: color-mix(in srgb, var(--color-text-primary) 7%, transparent);
+  max-width: 100%;
+}
+
+.jord-user-turn-text .astryx-markdown-paragraph,
+.jord-user-turn-text p {
+  font-size: 14.5px;
+  line-height: 1.45;
+  color: var(--color-text-primary);
+  margin: 0;
+}
+
+.jord-assistant-turn {
+  width: 100%;
+}
+
+/* Interrupted / failed turn status line (replaces Hermes's generic boilerplate prose) */
+.jord-turn-status {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: 12.5px;
+  line-height: 1.4;
+  max-width: 100%;
+}
+
+.jord-turn-status-icon {
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+
+.jord-turn-status-body {
+  min-width: 0;
+  word-break: break-word;
+}
+
+.jord-turn-status-interrupted {
+  color: var(--color-text-secondary);
+  padding: 2px 0;
+}
+
+.jord-turn-status-interrupted .jord-turn-status-icon {
+  margin-top: 4px;
+  opacity: 0.7;
+}
+
+.jord-turn-status-interrupted .jord-turn-status-label {
+  font-weight: 500;
+}
+
+.jord-turn-status-interrupted .jord-turn-status-detail {
+  opacity: 0.78;
+}
+
+.jord-turn-status-error {
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: color-mix(in srgb, #f87171 10%, transparent);
+  border: 1px solid color-mix(in srgb, #f87171 24%, transparent);
+  color: color-mix(in srgb, #fca5a5 92%, var(--color-text-primary));
+}
+
+.jord-turn-status-error .jord-turn-status-label {
+  font-weight: 600;
+}
+
+.jord-turn-status-error .jord-turn-status-detail {
+  opacity: 0.88;
+}
+
+/* Minimal borderless context readout in composer */
+.jord-ctx-text {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: var(--radius-element);
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-family: var(--font-family-code);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 140ms ease, background-color 140ms ease;
+}
+
+.jord-ctx-text[data-level="ok"] {
+  color: #6ee7a0;
+}
+
+.jord-ctx-text[data-level="warn"] {
+  color: #facc15;
+}
+
+.jord-ctx-text[data-level="danger"] {
+  color: #f87171;
+}
+
+:root:is([data-theme="light"], [data-jord-scheme="light"]) .jord-ctx-text[data-level="ok"] { color: #15803d; }
+:root:is([data-theme="light"], [data-jord-scheme="light"]) .jord-ctx-text[data-level="warn"] { color: #a16207; }
+:root:is([data-theme="light"], [data-jord-scheme="light"]) .jord-ctx-text[data-level="danger"] { color: #dc2626; }
+
+/* Pulses while Hermes compresses the context; counts down when it's done (ContextPct). */
+.jord-ctx-text.is-compressing {
+  animation: jord-ctx-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes jord-ctx-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+
+.jord-ctx-text:active {
+  background-color: var(--color-overlay-hover);
+  color: var(--color-text-primary);
+}
+
+.jord-attachment-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-2);
+  justify-content: flex-end;
+  margin-bottom: var(--spacing-2);
+}
+
+.jord-attachment-img {
+  width: 124px;
+  height: 124px;
+  object-fit: cover;
+  border-radius: var(--radius-container);
+  border: 1px solid var(--color-border);
+  cursor: zoom-in;
+}
+
+.jord-md-img-btn {
+  display: block;
+  padding: 0;
+  margin-block: var(--spacing-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-container);
+  overflow: hidden;
+  background: transparent;
+  cursor: zoom-in;
+  max-width: 100%;
+}
+
+.jord-md-img-btn img {
+  display: block;
+  max-width: 100%;
+  max-height: 360px;
+  object-fit: contain;
+}
+
+.jord-assistant-media-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+  width: 100%;
+}
+
+.jord-chat-video {
+  width: 100%;
+  max-height: 360px;
+  border-radius: var(--radius-container);
+  border: 1px solid var(--color-border);
+  background-color: #000;
+}
+
+.jord-composer-thumb {
+  width: 48px;
+  height: 48px;
+  object-fit: cover;
+  border-radius: var(--radius-element);
+  border: 1px solid var(--color-border);
+}
+
+/* Subtle visible scrollbar on secondary scroll pages (thumb isn't crushed by 3px border) */
+.jord-scroll-page::-webkit-scrollbar {
+  width: 8px;
+}
+
+.jord-scroll-page::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  background-clip: padding-box;
+  background-color: color-mix(in srgb, var(--color-text-primary) 16%, transparent);
+  border-radius: 999px;
+}
+
+.jord-shell.is-desktop .jord-hub-page,
+.jord-shell.is-desktop .jord-routines-page {
+  padding-inline: 28px;
+}
+
+.jord-shell.is-desktop .jord-hub-page > *,
+.jord-shell.is-desktop .jord-routines-page > * {
+  max-width: 880px;
+  margin-inline: auto;
+  width: 100%;
+}
+
+.jord-routine-prompt-btn {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+}
+
+/* Fix Astryx MobileNav drawer safe-area top/bottom + full iOS PWA height + 1:1 finger drag */
+.astryx-mobile-nav {
+  height: var(--jord-app-h, 100%) !important;
+  max-height: none !important;
+}
+
+.astryx-mobile-nav[data-dragging="true"],
+.astryx-mobile-nav[data-dragging="true"]::backdrop,
+.astryx-mobile-nav-drawer[data-dragging="true"] {
+  transition: none !important;
+}
+
+.astryx-mobile-nav-drawer[data-dragging="true"] {
+  will-change: transform;
+}
+
+.astryx-mobile-nav[data-dragging="true"]::backdrop {
+  opacity: var(--jord-nav-backdrop, 1) !important;
+}
+
+.astryx-mobile-nav-drawer {
+  padding: 0 !important;
+  background-color: var(--color-background-surface);
+}
+
+.astryx-mobile-nav-drawer > div:first-child {
+  display: none !important;
+}
+
+.astryx-mobile-nav-drawer > nav {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden !important;
+  padding: 0 !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jord-rail-btn,
+  .jord-rail-brand,
+  .jord-drawer-compose,
+  .jord-identity-trigger {
+    transition: none;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Desktop layout (≥980px): persistent sidebar + centered chat column  */
+/* ------------------------------------------------------------------ */
+.jord-stage {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+.jord-shell.is-desktop {
+  flex-direction: row;
+  max-width: none;
+  border-inline: 0;
+}
+
+.jord-desk-sidebar {
+  flex: 0 0 304px;
+  width: 304px;
+  min-height: 0;
+  display: flex;
+  border-right: 1px solid color-mix(in srgb, var(--color-border) 70%, transparent);
+  background-color: var(--color-background-body);
+}
+
+.jord-desk-sidebar .jord-drawer-split {
+  height: 100%;
+}
+
+.jord-desk-sidebar .jord-drawer-rail,
+.jord-desk-sidebar .jord-drawer-main {
+  padding-top: 12px;
+}
+
+.jord-topbar-spacer {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+}
+
+.jord-shell.is-desktop .jord-topbar {
+  border-bottom-color: transparent;
+}
+
+@media (hover: hover) {
+  .jord-drawer-row:hover {
+    background-color: color-mix(in srgb, var(--color-text-primary) 6%, transparent);
+  }
+  .jord-drawer-row.is-active:hover {
+    background-color: color-mix(in srgb, var(--color-text-primary) 10%, transparent);
+  }
+  .jord-rail-btn:hover {
+    background-color: color-mix(in srgb, var(--color-text-primary) 7%, transparent);
+    color: var(--color-text-primary);
+  }
+}
+
+/* Centered reading column inside the wide desktop stage */
+.jord-chat-host[data-desktop] .astryx-chat-layout > div:first-child,
+.jord-chat-host[data-desktop] .astryx-chat-layout > div:last-child {
+  width: 100%;
+  max-width: 840px;
+  margin-inline: auto;
+  padding-inline: 28px;
+  box-sizing: border-box;
+}
+
+.jord-chat-host[data-desktop] .astryx-chat-layout > div:last-child {
+  padding-bottom: 14px;
+}
+
+/* ------------------------------------------------------------------ */
+/* Landing (Astryx ai-chat-landing)                                    */
+/* ------------------------------------------------------------------ */
+.jord-landing {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+}
+
+.jord-landing-inner {
+  width: 100%;
+  max-width: 720px;
+  margin: auto;
+  min-height: 100%;
+  box-sizing: border-box;
+  padding: 24px 16px max(24px, env(safe-area-inset-bottom, 0px));
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 28px;
+}
+
+.jord-chat-host[data-desktop] .jord-landing-inner {
+  padding: 48px 24px;
+  gap: 36px;
+}
+
+.jord-landing-cats > div {
+  flex-wrap: wrap;
+}
+
+.jord-landing-composer .astryx-chat-composer {
+  width: 100%;
+}
+
+/* ------------------------------------------------------------------ */
+/* Provider logos, model pill                                          */
+/* ------------------------------------------------------------------ */
+.jord-provider-logo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  line-height: 0;
+  color: var(--color-text-primary);
+}
+
+.jord-provider-logo.is-framed {
+  border-radius: 999px;
+  background-color: color-mix(in srgb, var(--color-text-primary) 6%, var(--color-background-body));
+  border: 1px solid color-mix(in srgb, var(--color-border) 80%, transparent);
+  box-sizing: border-box;
+}
+
+.jord-provider-logo-svg {
+  display: inline-flex;
+  line-height: 0;
+}
+
+.jord-provider-logo-svg svg {
+  width: 1em;
+  height: 1em;
+}
+
+.jord-model-split {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  border-radius: 999px;
+}
+
+.jord-model-split-sep {
+  width: 1px;
+  height: 13px;
+  background-color: color-mix(in srgb, var(--color-text-primary) 16%, transparent);
+  flex-shrink: 0;
+}
+
+.jord-model-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-family: var(--font-family-body);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  min-width: 0;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.jord-model-split .jord-model-pill {
+  padding: 0 8px 0 9px;
+  border-radius: 999px 0 0 999px;
+}
+
+.jord-model-pill-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 130px;
+}
+
+.jord-model-pill:hover,
+.jord-model-pill:active,
+.jord-model-pill[aria-expanded="true"] {
+  background-color: color-mix(in srgb, var(--color-text-primary) 8%, transparent);
+  color: var(--color-text-primary);
+}
+
+.jord-effort-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 32px;
+  padding: 0 8px 0 7px;
+  border: 0;
+  border-radius: 0 999px 999px 0;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-family: var(--font-family-body);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.jord-effort-pill:hover,
+.jord-effort-pill:active,
+.jord-effort-pill[aria-expanded="true"] {
+  background-color: color-mix(in srgb, var(--color-text-primary) 8%, transparent);
+  color: var(--color-text-primary);
+}
+
+.jord-effort-pill:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.jord-effort-chev {
+  opacity: 0.6;
+  flex-shrink: 0;
+}
+
+.jord-model-split:has(.jord-auto-pill) .jord-effort-pill {
+  border-radius: 0;
+}
+
+.jord-auto-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 32px;
+  padding: 0 9px 0 7px;
+  border: 0;
+  border-radius: 0 999px 999px 0;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-family: var(--font-family-body);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.jord-auto-pill.is-auto {
+  color: var(--color-success, #3fb950);
+}
+
+.jord-auto-pill.is-ask {
+  color: var(--color-warning, #d29922);
+}
+
+.jord-auto-pill:hover,
+.jord-auto-pill:active,
+.jord-auto-pill[aria-expanded="true"] {
+  background-color: color-mix(in srgb, var(--color-text-primary) 8%, transparent);
+}
+
+.jord-auto-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 248px;
+  max-width: min(260px, 82vw);
+}
+
+/* Compact above-composer model picker popover */
+.jord-model-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 348px;
+  max-width: min(364px, calc(100vw - 24px));
+}
+
+.jord-model-search-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  border-radius: 8px;
+  background-color: color-mix(in srgb, var(--color-text-primary) 6%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-border) 70%, transparent);
+}
+
+.jord-model-search-wrap:focus-within {
+  border-color: color-mix(in srgb, var(--color-text-primary) 28%, transparent);
+}
+
+.jord-model-search-ic {
+  color: var(--color-text-secondary);
+  flex-shrink: 0;
+  opacity: 0.75;
+}
+
+.jord-model-search-input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--color-text-primary);
+  font-family: var(--font-family-body);
+  font-size: 12.5px;
+  line-height: 1.3;
+}
+
+.jord-model-search-input::placeholder {
+  color: var(--color-text-secondary);
+  opacity: 0.75;
+}
+
+.jord-model-search-clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+.jord-model-search-clear:hover {
+  color: var(--color-text-primary);
+  background-color: color-mix(in srgb, var(--color-text-primary) 10%, transparent);
+}
+
+.jord-model-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: min(320px, 52vh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 2px;
+}
+
+.jord-model-empty {
+  padding: 12px 8px;
+  font-size: 12px;
+  color: var(--color-text-secondary);
+  text-align: center;
+}
+
+.jord-model-group {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.jord-model-group-hdr {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+  width: 100%;
+  padding: 5px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-family: var(--font-family-body);
+  font-size: 11.5px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.jord-model-group-main {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+  min-width: 0;
+}
+
+.jord-model-group-reset {
+  padding-left: 17px;
+  font-family: var(--font-family-body);
+  font-size: 10.8px;
+  font-weight: 450;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+  color: var(--color-text-secondary);
+  opacity: 0.78;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.jord-model-group-hdr:hover {
+  background-color: color-mix(in srgb, var(--color-text-primary) 6%, transparent);
+  color: var(--color-text-primary);
+}
+
+.jord-model-group-hdr.has-active {
+  color: var(--color-text-primary);
+}
+
+.jord-model-group-chev {
+  flex-shrink: 0;
+  opacity: 0.7;
+}
+
+.jord-model-group-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.jord-model-group-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  background-color: var(--color-accent, #3b82f6);
+  flex-shrink: 0;
+}
+
+.jord-model-group-count {
+  font-size: 10.5px;
+  font-weight: 500;
+  opacity: 0.65;
+  font-variant-numeric: tabular-nums;
+}
+
+.jord-model-group-items {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding-left: 6px;
+  padding-bottom: 4px;
+}
+
+.jord-model-option {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--color-text-primary);
+  font-family: var(--font-family-body);
+  font-size: 12.5px;
+  font-weight: 450;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 110ms ease;
+}
+
+.jord-model-option:hover:not(:disabled) {
+  background-color: color-mix(in srgb, var(--color-text-primary) 7%, transparent);
+}
+
+.jord-model-option.is-selected {
+  background-color: color-mix(in srgb, var(--color-text-primary) 10%, transparent);
+  font-weight: 600;
+}
+
+.jord-model-option:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.jord-model-option-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.jord-model-option-chk {
+  flex-shrink: 0;
+  color: var(--color-text-primary);
+  opacity: 0.85;
+}
+
+.jord-model-more {
+  width: 100%;
+  padding: 5px 8px;
+  margin-top: 2px;
+  border: 0;
+  border-radius: 6px;
+  background-color: color-mix(in srgb, var(--color-text-primary) 5%, transparent);
+  color: var(--color-text-secondary);
+  font-family: var(--font-family-body);
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+  text-align: center;
+}
+
+.jord-model-more:hover {
+  background-color: color-mix(in srgb, var(--color-text-primary) 9%, transparent);
+  color: var(--color-text-primary);
+}
+
+/* Quota rings & remaining % readouts (5h · weekly) in model picker */
+.jord-model-group-quota,
+.jord-model-option-quota {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+  font-family: var(--font-family-code);
+  font-size: 10.5px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.jord-model-option-quota {
+  font-size: 10px;
+  opacity: 0.9;
+}
+
+.jord-q-pair {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.jord-q-sep {
+  color: var(--color-text-secondary);
+  opacity: 0.45;
+}
+
+.jord-q-num.is-ok,
+.jord-model-pill-quota.is-ok {
+  color: var(--color-success, #3fb950);
+}
+
+.jord-q-num.is-warn,
+.jord-model-pill-quota.is-warn {
+  color: var(--color-warning, #d29922);
+}
+
+.jord-q-num.is-err,
+.jord-model-pill-quota.is-err {
+  color: var(--color-error, #f85149);
+}
+
+.jord-q-wk {
+  color: var(--color-text-secondary);
+}
+
+.jord-q-wk.is-warn {
+  color: var(--color-warning, #d29922);
+}
+
+.jord-q-wk.is-err {
+  color: var(--color-error, #f85149);
+}
+
+.jord-q-reset {
+  color: var(--color-text-secondary);
+  opacity: 0.68;
+  font-size: 9.5px;
+}
+
+.jord-q-ring {
+  flex-shrink: 0;
+  display: block;
+}
+
+.jord-q-ring-bg {
+  fill: none;
+  stroke: color-mix(in srgb, var(--color-text-primary) 14%, transparent);
+  stroke-width: 2;
+}
+
+.jord-q-ring-fg {
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.jord-q-ring.is-ok .jord-q-ring-fg {
+  stroke: var(--color-success, #3fb950);
+}
+
+.jord-q-ring.is-warn .jord-q-ring-fg {
+  stroke: var(--color-warning, #d29922);
+}
+
+.jord-q-ring.is-err .jord-q-ring-fg {
+  stroke: var(--color-error, #f85149);
+}
+
+.jord-q-ring.is-err .jord-q-ring-bg {
+  stroke: color-mix(in srgb, var(--color-error, #f85149) 35%, transparent);
+}
+
+.jord-model-pill-quota {
+  font-family: var(--font-family-code);
+  font-size: 10.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  opacity: 0.92;
+  margin-left: 1px;
+}
+
+.jord-model-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 4px 1px;
+  border-top: 1px solid color-mix(in srgb, var(--color-border) 55%, transparent);
+}
+
+.jord-model-footer-hint {
+  font-size: 10.5px;
+  color: var(--color-text-secondary);
+  opacity: 0.72;
+}
+
+.jord-model-refresh {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.jord-model-refresh:hover:not(:disabled) {
+  background-color: color-mix(in srgb, var(--color-text-primary) 8%, transparent);
+  color: var(--color-text-primary);
+}
+
+.jord-model-refresh.is-spinning svg {
+  animation: jord-spin 0.8s linear infinite;
+}
+
+@keyframes jord-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 460px) {
+  .jord-model-pill-quota {
+    display: none;
+  }
+}
+
+.jord-auto-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  width: 100%;
+  padding: 8px 9px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-text-primary);
+  font-family: var(--font-family-body);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+
+.jord-auto-item:hover {
+  background-color: color-mix(in srgb, var(--color-text-primary) 6%, transparent);
+}
+
+.jord-auto-item.is-selected {
+  background-color: color-mix(in srgb, var(--color-text-primary) 9%, transparent);
+}
+
+.jord-auto-item-ic {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.jord-auto-item-ic.is-auto {
+  color: var(--color-success, #3fb950);
+}
+
+.jord-auto-item-ic.is-ask {
+  color: var(--color-warning, #d29922);
+}
+
+.jord-auto-item-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.jord-auto-item-title {
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--color-text-primary);
+}
+
+.jord-auto-item-desc {
+  font-size: 11px;
+  line-height: 1.38;
+  color: var(--color-text-secondary);
+}
+
+.jord-auto-item-chk {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--color-text-primary);
+  opacity: 0.85;
+}
+
+@media (max-width: 460px) {
+  .jord-auto-label {
+    display: none;
+  }
+  .jord-auto-pill {
+    padding: 0 7px 0 6px;
+    gap: 2px;
+  }
+}
+
+.jord-msg-model {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--color-text-secondary);
+  margin-inline-end: 4px;
+  white-space: nowrap;
+}
+
+/* ------------------------------------------------------------------ */
+/* T3-style "Worked for 2m 5s ›"                                       */
+/* ------------------------------------------------------------------ */
+.jord-worked {
+  width: 100%;
+  min-width: 0;
+  padding-bottom: 8px;
+  margin-bottom: 2px;
+  border-bottom: 1px solid color-mix(in srgb, var(--color-border) 75%, transparent);
+}
+
+.jord-worked-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  min-width: 0;
+  padding: 3px 0;
+  border: 0;
+  background: none;
+  color: var(--color-text-secondary);
+  font-family: var(--font-family-body);
+  font-size: 13px;
+  line-height: 1.3;
+  cursor: pointer;
+  text-align: left;
+}
+
+.jord-worked-trigger:hover .jord-worked-label:not(.jord-status-shimmer) {
+  color: var(--color-text-primary);
+}
+
+.jord-worked-label {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.jord-worked-chevron {
+  flex-shrink: 0;
+  opacity: 0.8;
+  transition: transform 160ms ease;
+}
+
+.jord-worked.is-open .jord-worked-chevron {
+  transform: rotate(90deg);
+}
+
+.jord-worked .jord-work-rail {
+  margin-top: 8px;
+}
+
+/* ------------------------------------------------------------------ */
+/* T3-style tables: clean rules, no grid boxes                          */
+/* ------------------------------------------------------------------ */
+.jord-chat-host .astryx-markdown-table {
+  overflow-x: auto;
+  margin-block: 10px;
+}
+
+.jord-chat-host .astryx-markdown-table table,
+.jord-chat-host .astryx-markdown-table > div {
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+}
+
+.jord-chat-host .astryx-markdown-table table {
+  width: 100%;
+  border-collapse: collapse !important;
+}
+
+.jord-chat-host .astryx-markdown-table th,
+.jord-chat-host .astryx-markdown-table td {
+  border: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  border-bottom: 1px solid color-mix(in srgb, var(--color-border) 75%, transparent) !important;
+  padding: 6.5px 14px 6.5px 0 !important;
+  font-size: 13.75px;
+  line-height: 1.4;
+  color: var(--color-text-primary);
+  font-variant-numeric: tabular-nums;
+  vertical-align: top;
+  text-align: start;
+}
+
+.jord-chat-host .astryx-markdown-table th {
+  padding: 5px 14px 6px 0 !important;
+  font-size: 11.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-text-secondary);
+  border-bottom-color: color-mix(in srgb, var(--color-border-emphasized, var(--color-border)) 100%, transparent) !important;
+}
+
+.jord-chat-host .astryx-markdown-table tbody tr:hover td {
+  background: color-mix(in srgb, var(--color-text-primary) 2.5%, transparent) !important;
+}
+
+.jord-chat-host .astryx-markdown-table tr:last-child td {
+  border-bottom: 0 !important;
+}
+
+/* ------------------------------------------------------------------ */
+/* File path chips                                                      */
+/* ------------------------------------------------------------------ */
+.jord-file-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 0 2px;
+  margin: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: #6cb6ff;
+  font: inherit;
+  font-size: 0.97em;
+  line-height: inherit;
+  vertical-align: baseline;
+  cursor: pointer;
+}
+
+.jord-file-chip svg {
+  transform: translateY(1px);
+}
+
+.jord-file-chip:hover .jord-file-chip-name {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.jord-file-chip-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.jord-file-chip-line {
+  opacity: 0.7;
+}
+
+:is([data-theme="light"], [data-jord-scheme="light"]) .jord-file-chip {
+  color: #0969da;
+}
+
+.jord-md-link {
+  color: var(--site-link-dark, #38bdf8);
+  text-decoration: none;
+}
+
+.jord-md-link:hover {
+  color: color-mix(in srgb, var(--site-link-dark, #38bdf8) 78%, #ffffff);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+:is([data-theme="light"], [data-jord-scheme="light"]) .jord-md-link {
+  color: var(--site-link-light, #0284c7);
+}
+
+:is([data-theme="light"], [data-jord-scheme="light"]) .jord-md-link:hover {
+  color: color-mix(in srgb, var(--site-link-light, #0284c7) 82%, #000000);
+}
+
+.jord-md-link-icon {
+  display: inline;
+  vertical-align: -1.5px;
+  margin-inline-end: 4px;
+  opacity: 0.82;
+  flex-shrink: 0;
+}
+
+.jord-md-link-logo {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  vertical-align: -2.2px;
+  margin-inline-end: 5px;
+  border-radius: 3px;
+  object-fit: contain;
+  flex-shrink: 0;
+  box-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.14);
+}
+
+:is([data-theme="light"], [data-jord-scheme="light"]) .jord-md-link-logo {
+  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.1);
+}
+
+.jord-md-link-logo.is-invert-dark {
+  filter: brightness(0) invert(1);
+  box-shadow: none;
+}
+
+:is([data-theme="light"], [data-jord-scheme="light"]) .jord-md-link-logo.is-invert-dark {
+  filter: none;
+}
+
+/* ------------------------------------------------------------------ */
+/* Side ticker (desktop): one dash per turn, click to jump              */
+/* ------------------------------------------------------------------ */
+.jord-ticker {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  max-height: 64%;
+  overflow-y: auto;
+  scrollbar-width: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 4px 0;
+  z-index: 5;
+}
+
+.jord-ticker::-webkit-scrollbar {
+  display: none;
+}
+
+.jord-tick {
+  flex: 0 0 auto;
+  height: 6px;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  display: block;
+}
+
+.jord-tick::before {
+  content: "";
+  display: block;
+  height: 2px;
+  border-radius: 2px;
+  background-color: color-mix(in srgb, var(--color-text-primary) 26%, transparent);
+  transition: background-color 140ms ease, width 140ms ease;
+}
+
+.jord-tick.is-user::before {
+  width: 14px;
+}
+
+.jord-tick.is-assistant::before {
+  width: 9px;
+}
+
+.jord-tick.is-visible::before {
+  background-color: color-mix(in srgb, var(--color-text-primary) 70%, transparent);
+}
+
+.jord-tick:hover::before {
+  background-color: var(--color-text-primary);
+  width: 18px;
+}
+
+.jord-ticker-tip {
+  position: absolute;
+  left: 26px;
+  transform: translateY(-50%);
+  max-width: 320px;
+  padding: 5px 9px;
+  border-radius: 8px;
+  background-color: var(--color-background-popover, var(--color-background-surface));
+  border: 1px solid var(--color-border-emphasized, var(--color-border));
+  color: var(--color-text-primary);
+  font-size: 12px;
+  line-height: 1.35;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+}
+
+.jord-ticker-tip.is-portal {
+  position: fixed;
+  z-index: 950;
+}
+
+/* Providers used in each chat, shown on its sidebar row */
+.jord-row-providers {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  opacity: 0.9;
+}
+
+.jord-row-providers .jord-provider-logo {
+  filter: saturate(0.9);
+}
+
+.jord-row-providers-more {
+  font-size: 10.5px;
+  color: var(--color-text-secondary);
+}
+
+/* Hover tooltip on file references: full path in blue */
+.jord-file-tip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #6cb6ff;
+  font-family: var(--font-family-code);
+  font-size: 12px;
+  line-height: 1.35;
+  word-break: break-all;
+}
+
+:is([data-theme="light"], [data-jord-scheme="light"]) .jord-file-tip {
+  color: #0969da;
+}
+
+.astryx-tooltip:has(.jord-file-tip) {
+  background-color: var(--color-background-popover, #161b22) !important;
+  border: 1px solid var(--color-border-emphasized, #30363d) !important;
+  color: #6cb6ff !important;
+}
+
+:is([data-theme="light"], [data-jord-scheme="light"]) .astryx-tooltip:has(.jord-file-tip) {
+  background-color: #ffffff !important;
+  border-color: #d0d7de !important;
+}
+
+/* ------------------------------------------------------------------ */
+/* Live Screen: interactive noVNC stage with GhostDesk-style HUD        */
+/* ------------------------------------------------------------------ */
+.jord-shell.is-desktop .jord-screen-page {
+  padding-inline: 28px;
+}
+
+.jord-vnc-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1440 / 900;
+  max-height: calc(var(--jord-app-h, 100dvh) - 210px);
+  margin-inline: auto;
+  border-radius: var(--radius-container);
+  border: 1px solid var(--color-border);
+  background-color: #07090c;
+  overflow: hidden;
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.jord-vnc-stage.is-control {
+  border-color: #3fb950;
+  box-shadow: 0 0 0 1px rgba(63, 185, 80, 0.35);
+}
+
+.jord-vnc-stage.is-actual .jord-vnc-screen {
+  overflow: auto;
+}
+
+.jord-vnc-stage:fullscreen {
+  max-height: none;
+  aspect-ratio: auto;
+  width: 100vw;
+  height: 100vh;
+  border: 0;
+  border-radius: 0;
+}
+
+.jord-vnc-screen {
+  position: absolute;
+  inset: 0;
+}
+
+.jord-vnc-placeholder {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.jord-vnc-takeover {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(13, 17, 23, 0.92);
+  color: #e6edf3;
+  font-family: var(--font-family-body);
+  font-size: 12.5px;
+  cursor: pointer;
+  white-space: nowrap;
+  z-index: 3;
+  opacity: 0.94;
+  transition: opacity 140ms ease, background-color 140ms ease;
+}
+
+.jord-vnc-takeover:hover {
+  opacity: 1;
+  background: rgba(22, 27, 34, 0.98);
+}
+
+.jord-vnc-hud {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px 6px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(13, 17, 23, 0.9);
+  color: #e6edf3;
+  z-index: 4;
+  opacity: 0.38;
+  transition: opacity 160ms ease;
+  max-width: calc(100% - 20px);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.jord-vnc-stage:hover .jord-vnc-hud,
+.jord-vnc-hud:focus-within,
+.jord-vnc-stage:not(.is-control) .jord-vnc-hud {
+  opacity: 1;
+}
+
+@media (pointer: coarse) {
+  .jord-vnc-hud {
+    opacity: 1;
+  }
+}
+
+.jord-vnc-hud button {
+  color: #e6edf3 !important;
+}
+
+.jord-vnc-hud-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px 0 6px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.jord-vnc-hud-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background-color: #8b949e;
+}
+
+.jord-vnc-hud-state.is-mine .jord-vnc-hud-dot {
+  background-color: #3fb950;
+  box-shadow: 0 0 8px rgba(63, 185, 80, 0.8);
+}
+
+.jord-vnc-hud-sep {
+  width: 1px;
+  height: 18px;
+  margin: 0 4px;
+  background: rgba(255, 255, 255, 0.14);
+  flex-shrink: 0;
+}
+
+.jord-vnc-hud-handback {
+  border: 0;
+  border-radius: 999px;
+  padding: 5px 11px;
+  background: rgba(63, 185, 80, 0.18);
+  color: #7ee787 !important;
+  font-family: var(--font-family-body);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.jord-vnc-hud-handback:hover {
+  background: rgba(63, 185, 80, 0.3);
+}
+
+.jord-vnc-type {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 280px;
+}
+
+.jord-vnc-type textarea {
+  width: 100%;
+  box-sizing: border-box;
+  resize: vertical;
+  padding: 8px 10px;
+  border-radius: var(--radius-element);
+  border: 1px solid var(--color-border);
+  background: var(--color-background-body);
+  color: var(--color-text-primary);
+  font-family: var(--font-family-code);
+  font-size: 12.5px;
+}
+
+.jord-vnc-kb {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  border: 0;
+  padding: 0;
+  resize: none;
+  pointer-events: none;
+}
+
+/* Bot avatars (per-bot looks) */
+.jord-bot-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border-radius: 999px;
+  object-fit: cover;
+  overflow: hidden;
+  line-height: 1;
+  user-select: none;
+}
+
+.jord-bot-avatar.is-initial {
+  color: #fff;
+  font-weight: 700;
+  font-family: var(--font-family-body);
+}
+
+.jord-drawer-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  overflow: visible;
+}
+
+.jord-avatar-preview {
+  width: 64px;
+  height: 64px;
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background-color: color-mix(in srgb, var(--color-text-primary) 5%, transparent);
+  border: 1px solid var(--color-border);
+}
+
+.jord-avatar-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.jord-avatar-swatch {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  border: 1px solid var(--color-border);
+  background: color-mix(in srgb, var(--color-text-primary) 4%, transparent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 4px;
+  transition: border-color 120ms ease, transform 120ms ease;
+}
+
+.jord-avatar-swatch img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.jord-avatar-swatch.is-emoji {
+  font-size: 20px;
+}
+
+.jord-avatar-swatch.is-selected,
+.jord-avatar-color.is-selected {
+  border-color: var(--color-text-primary);
+  box-shadow: 0 0 0 1px var(--color-text-primary);
+}
+
+.jord-avatar-swatch:active,
+.jord-avatar-color:active {
+  transform: scale(0.94);
+}
+
+.jord-avatar-color {
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  border: 2px solid transparent;
+  cursor: pointer;
+  padding: 0;
+}
+
+.jord-avatar-color.is-white {
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.25);
+}
+
+.jord-avatar-color.is-white.is-selected {
+  box-shadow: 0 0 0 1px var(--color-text-primary), inset 0 0 0 1px rgba(0, 0, 0, 0.25);
+}
+
+/* Slash command menu above the composer */
+.jord-composer-wrap {
+  position: relative;
+  width: 100%;
+}
+
+.jord-slash-menu {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 6px);
+  max-height: min(340px, 50vh);
+  overflow-y: auto;
+  padding: 6px;
+  border-radius: 14px;
+  border: 1px solid var(--color-border);
+  background-color: var(--color-background-surface);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
+  z-index: 30;
+}
+
+.jord-slash-sec {
+  padding: 6px 8px 4px;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+  opacity: 0.75;
+}
+
+.jord-slash-item {
+  width: 100%;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 7px 9px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--color-text-primary);
+  text-align: left;
+  cursor: pointer;
+  font-family: var(--font-family-body);
+  min-width: 0;
+}
+
+.jord-slash-item.is-active {
+  background-color: color-mix(in srgb, var(--color-text-primary) 9%, transparent);
+}
+
+.jord-slash-item.is-dim {
+  opacity: 0.5;
+}
+
+.jord-slash-name {
+  flex: 0 0 auto;
+  font-family: var(--font-family-code);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.jord-slash-args {
+  font-weight: 400;
+  color: var(--color-text-secondary);
+}
+
+.jord-slash-desc {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 12.5px;
+  color: var(--color-text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.jord-slash-empty {
+  padding: 10px;
+  font-size: 12.5px;
+  color: var(--color-text-secondary);
+}
+
+/* Where a chat came from (Telegram, CLI, routine…), left of its model logos */
+.jord-source-badge {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  color: var(--color-text-secondary);
+  margin-inline-end: 1px;
+}
+
+.jord-source-svg {
+  display: inline-flex;
+  line-height: 0;
+}
+
+.jord-source-svg svg {
+  width: 13px;
+  height: 13px;
+}
+
+/* Agent avatar in chat: the bot behind a Club Penguin-style laptop showing the model's logo.
+   Done: popped up from the laptop's right side, head tilted. Working: sunk down, just the eyes. */
+.jord-agent-at-work {
+  position: relative;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.jord-agent-face {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  justify-content: center;
+  transform-origin: 50% 85%;
+  transform: translate(calc(var(--s) * 0.32), calc(var(--s) * -0.27)) rotate(12deg) scale(0.93);
+  transition: transform 520ms cubic-bezier(0.34, 1.4, 0.5, 1);
+}
+
+.jord-agent-at-work.is-working .jord-agent-face {
+  transform: translate(calc(var(--s) * 0.1), calc(var(--s) * -0.3)) rotate(0deg) scale(1);
+}
+
+.jord-agent-laptop {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: auto;
+  pointer-events: none;
+  user-select: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jord-agent-face {
+    transition: none;
+  }
+}
+
+.jord-stat-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+
+.jord-stat-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.jord-stat-note.is-good .jord-stat-dot { background: var(--viz-range); }
+.jord-stat-note.is-warn .jord-stat-dot { background: var(--viz-high); }
+.jord-stat-note.is-bad .jord-stat-dot { background: var(--viz-low); }
+
+/* Charts */
+.jord-viz {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  touch-action: pan-y;
+}
+
+.jord-viz svg {
+  display: block;
+  overflow: visible;
+}
+
+.jord-viz-grid { stroke: var(--viz-grid); stroke-width: 1; }
+.jord-viz-axis { stroke: var(--viz-axis); stroke-width: 1; }
+.jord-viz-target { fill: var(--viz-range); opacity: 0.1; }
+.jord-viz-target-line { stroke: var(--viz-range); stroke-width: 1; opacity: 0.55; }
+.jord-viz-tick {
+  fill: var(--color-text-secondary);
+  font-size: 11px;
+  font-family: var(--font-family-body);
+  font-variant-numeric: tabular-nums;
+}
+.jord-viz-line {
+  fill: none;
+  stroke: var(--viz-line);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.jord-viz-band-outer { fill: var(--viz-line); opacity: 0.12; }
+.jord-viz-band-inner { fill: var(--viz-line); opacity: 0.3; }
+.jord-viz-crosshair { stroke: var(--viz-axis); stroke-width: 1; }
+.jord-viz-dot { fill: var(--viz-line); stroke: var(--viz-surface); stroke-width: 2; }
+.jord-viz-fill.s1 { fill: var(--viz-s1); }
+.jord-viz-fill.s2 { fill: var(--viz-s2); }
+.jord-viz-fill.s3 { fill: var(--viz-s3); }
+.jord-viz-col.is-hover .jord-viz-fill { filter: brightness(1.18); }
+
+.jord-viz-tip {
+  position: absolute;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 140px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--color-border);
+  background: var(--color-background-surface);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--color-text-secondary);
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.jord-viz-tip strong {
+  color: var(--color-text-primary);
+  font-size: 13px;
+}
+
+.jord-viz-tip b {
+  color: var(--color-text-primary);
+  font-weight: 600;
+}
+
+.jord-viz-tip-sub { opacity: 0.75; }
+.jord-viz-tip-row { display: inline-flex; align-items: center; gap: 6px; }
+
+.jord-viz-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+
+.jord-viz-legend span { display: inline-flex; align-items: center; gap: 6px; }
+
+.key-line {
+  display: inline-block;
+  width: 14px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--viz-line);
+}
+.key-line.s1 { background: var(--viz-s1); }
+.key-line.s2 { background: var(--viz-s2); }
+.key-line.s3 { background: var(--viz-s3); }
+
+.key-box {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+.key-box.inner { background: color-mix(in srgb, var(--viz-line) 30%, transparent); }
+.key-box.outer { background: color-mix(in srgb, var(--viz-line) 12%, transparent); }
+.key-box.target { background: color-mix(in srgb, var(--viz-range) 18%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--viz-range) 55%, transparent); }
+.key-box.s1 { background: var(--viz-s1); }
+.key-box.s2 { background: var(--viz-s2); }
+.key-box.s3 { background: var(--viz-s3); }
+.key-box.vlow, .jord-tir-seg.vlow { background: var(--viz-vlow); }
+.key-box.low, .jord-tir-seg.low { background: var(--viz-low); }
+.key-box.range, .jord-tir-seg.range { background: var(--viz-range); }
+.key-box.high, .jord-tir-seg.high { background: var(--viz-high); }
+.key-box.vhigh, .jord-tir-seg.vhigh { background: var(--viz-vhigh); }
+
+/* Time-in-range tall segmented bar (28px, 2px surface gaps, labels inside) */
+.jord-tir-bar {
+  display: flex;
+  gap: 2px;
+  height: 28px;
+}
+
+.jord-tir-seg {
+  flex-basis: 0;
+  min-width: 3px;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  padding-inline: 7px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #fff;
+  transition: filter 120ms ease;
+}
+
+.jord-tir-seg.high { color: #0b0b0b; }
+.jord-tir-seg.is-hover { filter: brightness(1.15); }
+
+.jord-tir-legend {
+  display: grid;
+  gap: 2px;
+}
+
+.jord-tir-row {
+  display: grid;
+  grid-template-columns: 12px minmax(72px, 1fr) minmax(44px, 70px) minmax(44px, 56px) minmax(52px, 70px);
+  align-items: center;
+  gap: 6px;
+  padding: 5px 6px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+.jord-tir-row.is-hover { background: color-mix(in srgb, var(--color-text-primary) 6%, transparent); }
+.jord-tir-name { color: var(--color-text-primary); }
+.jord-tir-range, .jord-tir-time { color: var(--color-text-secondary); font-size: 12px; font-variant-numeric: tabular-nums; }
+.jord-tir-pct { color: var(--color-text-primary); font-weight: 600; text-align: end; font-variant-numeric: tabular-nums; }
+
+.jord-metric-delta.is-neutral {
+  color: var(--color-text-secondary);
+}
+
+/* Daily table */
+.jord-daily-table {
+  max-height: 460px;
+  overflow: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.jord-daily-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--color-background-card, var(--color-background-surface));
+}
+
+.jord-sort-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.jord-cell-meter {
+  display: inline-block;
+  width: 36px;
+  height: 4px;
+  margin-inline-end: 8px;
+  vertical-align: middle;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--viz-range) 22%, transparent);
+  overflow: hidden;
+}
+
+.jord-cell-meter-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--viz-range);
+}
+
+/* Metric cards (Astryx dashboard template pattern) */
+.jord-metric-value {
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.1;
+  color: var(--color-text-primary);
+}
+
+.jord-metric-unit {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+  margin-inline-start: 4px;
+}
+
+.jord-metric-delta {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+
+.jord-metric-delta.is-better svg { color: var(--viz-range); }
+.jord-metric-delta.is-worse svg { color: var(--viz-low); }
+
+.jord-spark { width: 100%; }
+.jord-spark svg { display: block; overflow: visible; }
+.jord-spark-line {
+  fill: none;
+  stroke: color-mix(in srgb, var(--color-text-secondary) 70%, transparent);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+.jord-spark-dot { fill: var(--viz-line); stroke: var(--viz-surface); stroke-width: 2; }
+
+/* ------------------------------------------------------------------ */
+/* Usage page (Provider quotas + Hermes token/cost analytics)          */
+/* ------------------------------------------------------------------ */
+.jord-usage-page {
+  --viz-grid: color-mix(in srgb, var(--color-text-primary) 10%, transparent);
+  --viz-axis: color-mix(in srgb, var(--color-text-primary) 24%, transparent);
+  --viz-surface: var(--color-background-surface);
+  --usage-p0: #338ced;
+  --usage-p1: #e76624;
+  --usage-p2: #00a888;
+  --usage-p3: #9b6ef3;
+  --usage-p4: #fbb315;
+  --usage-p5: #ec4899;
+}
+
+:is([data-theme="light"], [data-jord-scheme="light"]) .jord-usage-page {
+  --usage-p0: #257de0;
+  --usage-p1: #df5b18;
+  --usage-p2: #00997a;
+  --usage-p3: #8354e8;
+  --usage-p4: #d99304;
+  --usage-p5: #db2777;
+}
+
+.jord-shell.is-desktop .jord-usage-page {
+  padding-inline: 28px;
+}
+
+.jord-usage-page > div {
+  max-width: 1100px;
+  margin-inline: auto;
+}
+
+.jord-usage-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-4);
+  transition: opacity 160ms ease;
+}
+
+.jord-usage-body.is-refetching {
+  opacity: 0.55;
+}
+
+.jord-usage-monogram {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--color-text-primary);
+  line-height: 1;
+}
+
+.jord-usage-group-title {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+}
+
+.jord-usage-win {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.jord-usage-win.is-disabled {
+  opacity: 0.6;
+}
+
+.jord-usage-win-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.jord-usage-win-label {
+  color: var(--color-text-primary);
+  font-weight: 500;
+}
+
+.jord-usage-win-right {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.jord-usage-win-pct {
+  color: var(--color-text-primary);
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.jord-usage-win-sub {
+  color: var(--color-text-secondary);
+  font-size: 11.5px;
+}
+
+.jord-usage-win-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  font-size: 11.5px;
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.jord-usage-win-reset {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.jord-usage-win-exact {
+  opacity: 0.72;
+}
+
+.jord-usage-note {
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--color-text-secondary);
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--color-text-primary) 4%, transparent);
+}
+
+.jord-usage-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  color: var(--color-text-secondary);
+  background: color-mix(in srgb, var(--color-text-primary) 5%, transparent);
+  border: 1px solid var(--color-border);
+}
+
+.jord-usage-card-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+@media (max-width: 480px) {
+  .jord-usage-card-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.jord-usage-stat-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.jord-usage-stat-label {
+  font-size: 11px;
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+
+.jord-usage-stat-num {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.jord-usage-model-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.jord-usage-model-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 7px;
+  border-radius: 7px;
+  font-size: 11.5px;
+  color: var(--color-text-secondary);
+  background: color-mix(in srgb, var(--color-text-primary) 5%, transparent);
+  max-width: 100%;
+}
+
+.jord-usage-model-chip span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.jord-usage-model-chip b {
+  color: var(--color-text-primary);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Inline & expanded markdown inside thinking/reasoning blocks */
+.jord-thought-strong {
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.jord-thought-code {
+  font-family: var(--font-family-code);
+  font-size: 0.92em;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--color-text-primary) 8%, transparent);
+}
+
+.jord-thought-md {
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--color-text-secondary);
+}
+
+.jord-thought-md strong {
+  color: var(--color-text-primary);
+  font-weight: 600;
+}
+
+/* Borderless whisper notes for bot-to-bot & gateway events (zero pill, zero box, real unclipped avatar) */
+.jord-whisper-row {
+  width: 100%;
+  padding-block: 4px;
+}
+
+.jord-whisper-strip {
+  width: 100%;
+  background: transparent;
+  border-radius: 0;
+  padding: 2px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--color-text-secondary);
+}
+
+.jord-whisper-strip[data-status="error"] {
+  color: var(--color-error, #f85149);
+}
+
+.jord-whisper-dm {
+  width: 100%;
+  background: transparent;
+  border-radius: 0;
+  padding: 2px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.jord-whisper-dm-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+
+.jord-whisper-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.jord-whisper-av {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  overflow: visible;
+}
+
+.jord-whisper-icon {
+  flex-shrink: 0;
+  opacity: 0.72;
+}
+
+.jord-whisper-text {
+  line-height: 1.25;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.jord-whisper-text b {
+  color: var(--color-text-primary);
+  font-weight: 600;
+}
+
+.jord-whisper-handle {
+  margin-left: 5px;
+  font-family: var(--font-family-code);
+  font-size: 10.5px;
+  color: var(--color-text-secondary);
+  opacity: 0.7;
+}
+
+.jord-whisper-time {
+  flex-shrink: 0;
+  font-size: 11px;
+  color: var(--color-text-secondary);
+  opacity: 0.65;
+  font-variant-numeric: tabular-nums;
+}
+
+.jord-whisper-dm-body {
+  margin-left: 10px;
+  padding: 1px 0 1px 14px;
+  border-left: 2px solid color-mix(in srgb, var(--color-border) 85%, transparent);
+  font-size: 13.5px;
+  line-height: 1.48;
+  color: var(--color-text-primary);
+}
+
+.jord-whisper-dm-body p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.48;
+}
+
+/* Mid-turn steering metadata & compact inline stop button while typing a steer */
+.jord-steer-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.jord-steer-tag {
+  font-weight: 500;
+  color: var(--color-accent);
+  opacity: 0.85;
+}
+
+.jord-stop-inline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  border: 1px solid var(--color-border);
+  background: transparent;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: color 120ms ease, border-color 120ms ease, background-color 120ms ease;
+}
+
+.jord-stop-inline:hover {
+  color: var(--color-text-primary);
+  border-color: var(--color-border-emphasized);
+  background: color-mix(in srgb, var(--color-text-primary) 7%, transparent);
+}
+
+.jord-md-link-btn {
+  display: inline;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  color: var(--color-accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+/* ------------------------------------------------------------------ */
+/* Interactive Hermes gateway prompt card (secret / sudo / vault / clarify) */
+/* ------------------------------------------------------------------ */
+.jord-prompt-card {
+  margin-bottom: 10px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--color-border-emphasized) 85%, transparent);
+  background: color-mix(in srgb, var(--color-background-card, var(--color-background-surface)) 96%, transparent);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.jord-prompt-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.jord-prompt-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.jord-prompt-icon {
+  color: var(--color-accent);
+  flex-shrink: 0;
+}
+
+.jord-prompt-env {
+  font-family: var(--font-family-code);
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+  background: color-mix(in srgb, var(--color-text-primary) 7%, transparent);
+  padding: 1px 6px;
+  border-radius: 6px;
+}
+
+.jord-prompt-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.jord-prompt-close:hover {
+  color: var(--color-text-primary);
+  background: color-mix(in srgb, var(--color-text-primary) 8%, transparent);
+}
+
+.jord-prompt-desc {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--color-text-secondary);
+}
+
+.jord-prompt-cmd {
+  display: block;
+  font-family: var(--font-family-code);
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--color-text-primary);
+  background: color-mix(in srgb, var(--color-text-primary) 5%, transparent);
+  padding: 6px 9px;
+  border-radius: 8px;
+  overflow-x: auto;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+.jord-prompt-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.jord-prompt-input-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.jord-prompt-field-wrap {
+  position: relative;
+  flex: 1 1 200px;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+}
+
+.jord-prompt-input {
+  width: 100%;
+  min-width: 0;
+  height: 34px;
+  padding: 0 34px 0 11px;
+  border-radius: 9px;
+  border: 1px solid var(--color-border);
+  background: var(--color-background-body);
+  color: var(--color-text-primary);
+  font-size: 13px;
+  font-family: inherit;
+  outline: none;
+  transition: border-color 120ms ease;
+}
+
+.jord-prompt-input:focus {
+  border-color: var(--color-accent);
+}
+
+.jord-prompt-input.is-compact {
+  height: 32px;
+  padding: 0 10px;
+  font-size: 12.5px;
+}
+
+.jord-prompt-eye {
+  position: absolute;
+  right: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+.jord-prompt-eye:hover {
+  color: var(--color-text-primary);
+}
+
+.jord-prompt-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.jord-prompt-btn {
+  height: 34px;
+  padding: 0 13px;
+  border-radius: 9px;
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: opacity 120ms ease, background-color 120ms ease, border-color 120ms ease;
+}
+
+.jord-prompt-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.jord-prompt-btn.is-primary {
+  background: var(--color-text-primary);
+  color: var(--color-background-body, #000);
+}
+
+.jord-prompt-btn.is-primary:hover:not(:disabled) {
+  opacity: 0.9;
+}
+
+.jord-prompt-btn.is-ghost {
+  background: transparent;
+  border-color: var(--color-border);
+  color: var(--color-text-secondary);
+}
+
+.jord-prompt-btn.is-ghost:hover:not(:disabled) {
+  color: var(--color-text-primary);
+  border-color: var(--color-border-emphasized);
+}
+
+.jord-prompt-btn.is-danger {
+  background: transparent;
+  border-color: color-mix(in srgb, #ef4444 45%, transparent);
+  color: #f87171;
+}
+
+.jord-prompt-btn.is-danger:hover:not(:disabled) {
+  background: color-mix(in srgb, #ef4444 12%, transparent);
+}
+
+.jord-prompt-footnote {
+  font-size: 11px;
+  color: var(--color-text-secondary);
+  opacity: 0.72;
+}
+
+.jord-prompt-clarify-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+.jord-prompt-q {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.jord-prompt-q-text {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-text-primary);
+  line-height: 1.4;
+}
+
+.jord-prompt-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.jord-prompt-choice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  text-align: left;
+  padding: 6px 9px;
+  border-radius: 8px;
+  border: 1px solid var(--color-border);
+  background: transparent;
+  color: var(--color-text-primary);
+  font-size: 12.5px;
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+
+.jord-prompt-choice:hover {
+  border-color: var(--color-border-emphasized);
+  background: color-mix(in srgb, var(--color-text-primary) 5%, transparent);
+}
+
+.jord-prompt-choice.is-active {
+  border-color: var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent) 12%, transparent);
+}
+
+.jord-prompt-choice-mark {
+  width: 15px;
+  height: 15px;
+  border-radius: 4px;
+  border: 1px solid var(--color-border-emphasized);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: var(--color-accent);
+}
+
+.jord-prompt-choice.is-active .jord-prompt-choice-mark {
+  border-color: var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent) 18%, transparent);
+}
+
+/* ---------- Grok Bots Sidebar & Native Chat View ---------- */
+
+.jord-drawer-sec-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 10px 4px;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-tertiary);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.jord-drawer-sec-toggle:hover {
+  color: var(--color-text-secondary);
+}
+
+.jord-drawer-sec-toggle-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.jord-drawer-sec-count {
+  font-size: 10px;
+  font-weight: 500;
+  opacity: 0.65;
+}
+
+.jord-drawer-unread-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--color-accent);
+  flex-shrink: 0;
+}
+
+.jord-grok-sidebar-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.jord-grok-approval-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 14px;
+  margin-bottom: 8px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--color-accent) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-accent) 24%, transparent);
+  font-size: 12.5px;
+  color: var(--color-text-primary);
+}
+
+.jord-grok-approval-btn {
+  margin-left: auto;
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid color-mix(in srgb, var(--color-accent) 40%, transparent);
+  background: color-mix(in srgb, var(--color-accent) 16%, transparent);
+  color: var(--color-text-primary);
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.jord-grok-error {
+  padding: 8px 14px;
+  margin-bottom: 8px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  color: #f87171;
+  background: rgba(239, 68, 68, 0.08);
+  border: 1px solid rgba(239, 68, 68, 0.2);
+}
+
+.jord-grok-field {
+  width: 100%;
+  padding: 8px 11px;
+  border-radius: 9px;
+  border: 1px solid var(--color-border);
+  background: color-mix(in srgb, var(--color-text-primary) 4%, transparent);
+  color: var(--color-text-primary);
+  font-family: inherit;
+  font-size: 13px;
+  outline: none;
+}
+
+.jord-grok-field:focus {
+  border-color: var(--color-border-emphasized);
+}
+
+.jord-grok-work-block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.jord-grok-work-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border: 0;
+  padding: 2px 0;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-size: 12.5px;
+  font-weight: 500;
+  width: fit-content;
+}
+
+.jord-grok-work-trigger.is-done {
+  color: var(--color-text-tertiary);
+  cursor: pointer;
+}
+
+.jord-grok-work-trigger.is-done:hover {
+  color: var(--color-text-secondary);
+}
+
+.jord-grok-work-dur {
+  font-size: 11.5px;
+  color: var(--color-text-tertiary);
+  font-weight: 400;
+}
+
+.jord-grok-work-chev {
+  display: inline-flex;
+  opacity: 0.65;
+}
+
+.jord-grok-work-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-left: 10px;
+  border-left: 1px solid var(--color-border);
+  margin-left: 6px;
+}
+
+.jord-grok-work-step {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  color: var(--color-text-tertiary);
+  line-height: 1.35;
+}
+
+.jord-grok-work-dot {
+  width: 4px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--color-text-tertiary);
+  opacity: 0.6;
+  flex-shrink: 0;
+}
+
+.jord-grok-reactions {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-text-primary) 7%, transparent);
+  font-size: 11.5px;
+  line-height: 1.3;
+}
+
+/* ---------- Top Bar Background Working Agent Sprites ---------- */
+
+.jord-topbar-center {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+/* The center group is content-sized, so a % max-width on the trigger resolves against
+   itself and lets a long live status spill over the coworker sprites. Bound the status
+   text instead and let the trigger clip its own contents. */
+.jord-topbar-center .jord-identity-trigger {
+  max-width: none;
+  flex: 0 1 auto;
+  overflow: hidden;
+}
+
+.jord-topbar-center .jord-identity-trigger > * {
+  min-width: 0;
+}
+
+.jord-topbar-coworkers {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.jord-topbar-coworkers-sep {
+  width: 1px;
+  height: 18px;
+  background: var(--color-border);
+  margin-right: 4px;
+  opacity: 0.7;
+}
+
+.jord-topbar-coworker-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  cursor: pointer;
+  transition: transform 140ms ease, background-color 140ms ease;
+}
+
+.jord-topbar-coworker-btn:hover {
+  transform: scale(1.12);
+  background: color-mix(in srgb, var(--color-text-primary) 7%, transparent);
+}
+
+.jord-topbar-coworkers-more {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--color-text-tertiary);
+  padding-left: 2px;
+}
+
+.jord-spin {
+  animation: jord-spin 0.8s linear infinite;
+}
+
+/* Gloved hands on the keyboard behind the lid, bobbing up and down (only while working) */
+.jord-agent-hands {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.jord-agent-hand {
+  position: absolute;
+  width: calc(var(--s) * 0.28);
+  height: calc(var(--s) * 0.24);
+  top: calc(var(--s) * 0.6);
+  opacity: 0;
+  transition: opacity 180ms ease, top 360ms cubic-bezier(0.34, 1.4, 0.5, 1);
+}
+
+/* Tucked against the lid's bottom corners; the lid hides most of each hand */
+.jord-agent-hand.is-left { left: calc(var(--s) * -0.11); }
+.jord-agent-hand.is-right { left: calc(var(--s) * 0.63); transform: scaleX(-1); }
+
+.jord-agent-at-work.is-working .jord-agent-hand {
+  opacity: 1;
+  top: calc(var(--s) * 0.47);
+}
+
+.jord-finger {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  user-select: none;
+}
+
+/* Whole hands go up and down, alternating like typing */
+.jord-agent-at-work.is-working .jord-agent-hand > .jord-finger {
+  animation: jord-hand-bob 0.36s ease-in-out infinite;
+}
+.jord-agent-at-work.is-working .jord-agent-hand.is-right > .jord-finger {
+  animation-delay: -0.18s;
+}
+
+@keyframes jord-hand-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(18%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jord-agent-at-work.is-working .jord-agent-hand > .jord-finger { animation: none; }
+}
+
+/* ------------------------------------------------------------------ */
+/* Live "Working for …" row: scrolling command ticker + live tag        */
+/* ------------------------------------------------------------------ */
+.jord-worked.is-live .jord-worked-trigger,
+.jord-worked .jord-worked-trigger {
+  display: flex;
+  width: 100%;
+}
+
+.jord-ticker-spacer {
+  flex: 1 1 auto;
+}
+
+.jord-ticker-box {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  font-family: var(--font-family-code);
+  font-size: 11.5px;
+  color: var(--color-text-secondary);
+  padding: 2px 0;
+}
+
+/* Soft fades so the text slides in/out instead of being chopped */
+.jord-ticker-box.is-scrolling {
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 22px), transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 22px), transparent 100%);
+  padding-inline-start: 10px;
+}
+
+.jord-ticker-text {
+  display: inline-block;
+}
+
+.jord-ticker-box.is-scrolling .jord-ticker-text {
+  will-change: transform;
+  animation-name: jord-ticker-scroll;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+@keyframes jord-ticker-scroll {
+  0%, 14% { transform: translateX(0); }
+  86%, 100% { transform: translateX(var(--tick-dist, 0)); }
+}
+
+/* Live status written like a code comment beside the running command (option F) */
+.jord-live-comment {
+  flex: 0 0 auto;
+  max-width: 48%;
+  margin-inline-start: 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-family-code);
+  font-size: 11.5px;
+  color: #7dd3fc;
+}
+
+:is([data-theme="light"], [data-jord-scheme="light"]) .jord-live-comment {
+  color: #0369a1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jord-ticker-box.is-scrolling .jord-ticker-text { animation: none; }
+  .jord-ticker-box.is-scrolling { -webkit-mask-image: none; mask-image: none; }
+  .jord-ticker-text { text-overflow: ellipsis; }
+}
+
+.jord-ticker-wrap {
+  flex: 1 1 120px;
+  min-width: 80px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-inline-start: 4px;
+}
+
+.jord-worked-thought + .jord-ticker-wrap {
+  margin-inline-start: 4px;
+  padding-inline-start: 8px;
+  border-left: 1px solid color-mix(in srgb, var(--color-border) 75%, transparent);
+}
+
+.jord-ticker-icon {
+  flex-shrink: 0;
+  color: var(--color-text-secondary);
+  opacity: 0.8;
+}
+
+.jord-tape-file-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+  max-width: 140px;
+  min-width: 0;
+}
+
+.jord-file-logo {
+  flex-shrink: 0;
+  display: block;
+}
+
+.jord-tape-filename {
+  font-family: var(--font-family-code);
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--color-text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.jord-tape-box {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  display: flex;
+  justify-content: flex-end;
+  white-space: nowrap;
+  font-family: var(--font-family-code);
+  font-size: 11.5px;
+  padding: 2px 0;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 22px, #000 100%);
+  mask-image: linear-gradient(90deg, transparent 0, #000 22px, #000 100%);
+}
+
+.jord-tape-stream {
+  display: inline-block;
+  white-space: pre;
+  color: var(--color-text-secondary);
+}
+
+.jord-tape-stream.is-code {
+  color: #4ade80;
+  text-shadow: 0 0 10px rgba(74, 222, 128, 0.22);
+}
+
+:is([data-theme="light"], [data-jord-scheme="light"]) .jord-tape-stream.is-code {
+  color: #15803d;
+  text-shadow: none;
+}
+
+.jord-tape-caret {
+  display: inline-block;
+  width: 4.5px;
+  height: 11px;
+  margin-inline-start: 2px;
+  vertical-align: -1.5px;
+  border-radius: 1px;
+  background: var(--color-text-secondary);
+  animation: jord-tape-blink 0.85s steps(1) infinite;
+}
+
+.jord-tape-caret.is-code {
+  background: #4ade80;
+}
+
+:is([data-theme="light"], [data-jord-scheme="light"]) .jord-tape-caret.is-code {
+  background: #15803d;
+}
+
+@keyframes jord-tape-blink {
+  50% { opacity: 0; }
+}
+
+.jord-worked-thought {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--color-text-primary);
+  font-weight: 500;
+}
+
+.jord-worked-thought.is-with-ticker {
+  flex: 0 1 auto;
+  max-width: 34%;
+}
+
+.jord-worked-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  margin-inline-start: 6px;
+  font-family: var(--font-family-code);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-secondary);
+  opacity: 0.72;
+  white-space: nowrap;
+  transition: opacity 120ms ease, color 120ms ease;
+}
+
+.jord-worked-stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 3.5px;
+}
+
+.jord-worked-stat-ico {
+  flex-shrink: 0;
+  opacity: 0.85;
+}
+
+.jord-worked-stat-sep {
+  opacity: 0.45;
+}
+
+.jord-worked-trigger:hover .jord-worked-count {
+  color: var(--color-text-primary);
+  opacity: 1;
+}
+
+/* Flat per-message & live turn quota drain readout (strictly flat typography, no pills) */
+.jord-msg-quota,
+.jord-worked-quota {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--font-family-code);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.jord-msg-quota {
+  margin-inline-start: 2px;
+  margin-inline-end: 2px;
+}
+
+.jord-worked-quota {
+  margin-inline-start: 6px;
+}
+
+.jord-msg-quota-dot {
+  color: var(--color-text-secondary);
+  opacity: 0.45;
+}
+
+.jord-msg-quota.is-hi,
+.jord-worked-quota.is-hi {
+  color: #f87171;
+}
+
+.jord-msg-quota.is-mid,
+.jord-worked-quota.is-mid {
+  color: #eab308;
+}
+
+.jord-msg-quota.is-lo,
+.jord-worked-quota.is-lo {
+  color: var(--color-text-secondary);
+  opacity: 0.78;
+}
+
+:is([data-theme="light"], [data-jord-scheme="light"]) .jord-msg-quota.is-hi,
+:is([data-theme="light"], [data-jord-scheme="light"]) .jord-worked-quota.is-hi {
+  color: #dc2626;
+}
+
+:is([data-theme="light"], [data-jord-scheme="light"]) .jord-msg-quota.is-mid,
+:is([data-theme="light"], [data-jord-scheme="light"]) .jord-worked-quota.is-mid {
+  color: #b45309;
+}
+
+@media (max-width: 520px) {
+  .jord-worked-thought.is-with-ticker,
+  .jord-worked-stat-unit {
+    display: none;
+  }
+  .jord-worked-thought + .jord-ticker-wrap {
+    padding-inline-start: 0;
+    border-left: 0;
+  }
+}
+
+/* ---------- Browser peek: live frame of Jord's browser under the Working row ---------- */
+.jord-peek {
+  position: relative;
+  display: block;
+  width: 232px;
+  max-width: 100%;
+  margin: 6px 0 2px;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--color-border) 85%, transparent);
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--color-background-surface, #0a0a0a);
+  cursor: zoom-in;
+  box-shadow: 0 6px 18px -10px rgba(0, 0, 0, 0.55);
+  transition: width 220ms cubic-bezier(0.2, 0.8, 0.2, 1), border-color 140ms ease;
+  animation: jord-peek-in 260ms ease-out both;
+}
+
+.jord-peek:hover {
+  border-color: color-mix(in srgb, var(--color-text-secondary) 45%, transparent);
+}
+
+.jord-peek.is-big {
+  width: min(640px, 100%);
+  cursor: zoom-out;
+}
+
+.jord-peek img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  object-position: top center;
+}
+
+.jord-peek-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 14px 8px 5px;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.72), rgba(0, 0, 0, 0));
+  pointer-events: none;
+}
+
+.jord-peek-dot {
+  position: relative;
+  width: 6px;
+  height: 6px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: #4ade80;
+}
+
+.jord-peek-dot::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(74, 222, 128, 0.7);
+  animation: jord-peek-pulse 1.8s ease-out infinite;
+  pointer-events: none;
+}
+
+.jord-peek-host {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: rgba(255, 255, 255, 0.92);
+  font-family: var(--font-family-code);
+  font-size: 10.5px;
+  letter-spacing: 0.01em;
+}
+
+@keyframes jord-peek-pulse {
+  0% { transform: scale(0.75); opacity: 0.85; }
+  70% { transform: scale(2.1); opacity: 0; }
+  100% { transform: scale(2.1); opacity: 0; }
+}
+
+@keyframes jord-peek-in {
+  from { opacity: 0; transform: translateY(-3px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jord-peek, .jord-peek-dot { animation: none; transition: none; }
+}
+
+@media (max-width: 600px) {
+  .jord-peek { width: 188px; }
+}
+
+/* ---------- Scrollbars: thin rounded thumb, no track or arrow buttons ---------- */
+/* Chromium (WebView2 on Windows) only honors ::-webkit-scrollbar while the standard
+   properties stay auto, so pin them to auto there and style the pseudo-elements. */
+* {
+  scrollbar-width: auto;
+  scrollbar-color: auto;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+  background: transparent;
+}
+
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background-clip: padding-box;
+  background-color: color-mix(in srgb, var(--color-text-primary) 13%, transparent);
+  min-height: 36px;
+}
+
+::-webkit-scrollbar-thumb:hover,
+::-webkit-scrollbar-thumb:active {
+  background-color: color-mix(in srgb, var(--color-text-primary) 30%, transparent);
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--color-text-primary) 18%, transparent) transparent;
+  }
+}
+
+/* ---------- Inbox: requests waiting on you ---------- */
+:root {
+  --jord-amber: #f5b454;
+}
+
+:root:is([data-theme="light"], [data-jord-scheme="light"]) {
+  --jord-amber: #b45309;
+}
+
+/* Sidebar: amber "?" on chats waiting for an answer */
+.jord-drawer-waiting {
+  flex: 0 0 auto;
+  font: 600 11px/1 var(--font-family-code);
+  color: var(--jord-amber);
+  padding: 0 2px;
+}
+
+/* In chat (D): the Working row turns amber and the card sits right under it */
+.jord-waiting-dot {
+  width: 7px;
+  height: 7px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: var(--jord-amber);
+  animation: jord-waiting-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes jord-waiting-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+
+.jord-worked-label.is-waiting {
+  color: var(--jord-amber);
+}
+
+.jord-live-comment.is-waiting {
+  color: var(--jord-amber);
+}
+
+.jord-turn-prompt {
+  margin: 8px 0 4px;
+  max-width: 560px;
+  animation: jord-peek-in 220ms ease-out both;
+}
+
+.jord-turn-prompt .jord-prompt-card {
+  margin-bottom: 0;
+  border-radius: 10px;
+  border-color: color-mix(in srgb, var(--jord-amber) 28%, var(--color-border));
+  background: var(--color-background-surface);
+}
+
+.jord-takeover-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 6px;
+  padding: 6px 10px;
+  border-radius: 7px;
+  border: 1px solid var(--color-border-emphasized);
+  background: var(--color-text-primary);
+  color: var(--color-background-body);
+  font: 500 12px/1 var(--font-family-body);
+  cursor: pointer;
+}
+
+/* Top bar (C): quiet "2 need you" label + compact popover for other chats */
+.jord-tray {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.jord-tray-trigger {
+  border: 0;
+  background: none;
+  padding: 4px 2px;
+  font: 500 11.5px/1 var(--font-family-code);
+  color: var(--jord-amber);
+  cursor: pointer;
+  border-bottom: 1px dashed color-mix(in srgb, var(--jord-amber) 45%, transparent);
+  white-space: nowrap;
+}
+
+.jord-tray-trigger:hover,
+.jord-tray-trigger.is-open {
+  border-bottom-style: solid;
+}
+
+.jord-tray-pop {
+  position: absolute;
+  top: calc(100% + 10px);
+  left: 50%;
+  translate: -50% 0; /* not transform: the open animation owns transform */
+  width: min(400px, calc(100vw - 32px));
+  max-height: min(70vh, 520px);
+  overflow-y: auto;
+  padding: 4px;
+  border-radius: 11px;
+  border: 1px solid var(--color-border-emphasized);
+  background: var(--color-background-popover);
+  box-shadow: 0 24px 50px -16px var(--color-shadow, rgba(0, 0, 0, 0.8));
+  z-index: 60;
+  animation: jord-peek-in 160ms ease-out both;
+}
+
+.jord-tray-row {
+  padding: 10px 10px 11px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.jord-tray-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 7px;
+  min-width: 0;
+}
+
+.jord-tray-dot {
+  width: 6px;
+  height: 6px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: var(--jord-amber);
+}
+
+.jord-tray-title {
+  border: 0;
+  background: none;
+  padding: 0;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font: 600 12px/1.2 var(--font-family-body);
+  color: var(--color-text-primary);
+  cursor: pointer;
+  text-align: left;
+}
+
+.jord-tray-title:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.jord-tray-ago {
+  margin-left: auto;
+  flex: 0 0 auto;
+  font: 10.5px/1 var(--font-family-code);
+  color: var(--color-text-disabled);
+}
+
+.jord-tray-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.jord-tray-line.is-chips {
+  flex-wrap: wrap;
+  margin-top: 7px;
+}
+
+.jord-tray-cmd,
+.jord-tray-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.jord-tray-cmd {
+  font: 11.5px/1.4 var(--font-family-code);
+  color: var(--color-text-primary);
+}
+
+.jord-tray-text {
+  font: 12px/1.4 var(--font-family-body);
+  color: var(--color-text-secondary);
+}
+
+.jord-tray-text.is-wrap {
+  white-space: normal;
+  color: var(--color-text-primary);
+}
+
+.jord-tray-sp {
+  flex: 1;
+}
+
+.jord-tray-btn {
+  flex: 0 0 auto;
+  padding: 6px 10px;
+  border-radius: 7px;
+  border: 1px solid var(--color-border-emphasized);
+  background: transparent;
+  color: var(--color-text-primary);
+  font: 500 11.5px/1 var(--font-family-body);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.jord-tray-btn:hover {
+  background: var(--color-overlay-hover, rgba(255, 255, 255, 0.06));
+}
+
+.jord-tray-btn.is-primary {
+  background: var(--color-text-primary);
+  border-color: var(--color-text-primary);
+  color: var(--color-background-body);
+}
+
+.jord-tray-btn.is-primary:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.jord-tray-btn.is-deny {
+  color: var(--color-error, #f87171);
+}
+
+.jord-tray-link {
+  flex: 0 0 auto;
+  border: 0;
+  background: none;
+  padding: 4px 2px;
+  font: 500 11.5px/1 var(--font-family-body);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.jord-tray-link:hover {
+  color: var(--color-text-primary);
+}
+
+.jord-tray-code {
+  width: 86px;
+  flex: 0 0 auto;
+  padding: 6px 8px;
+  border-radius: 7px;
+  border: 1px solid var(--color-border-emphasized);
+  background: var(--color-background-body);
+  color: var(--color-text-primary);
+  font: 500 12.5px/1 var(--font-family-code);
+  letter-spacing: 0.12em;
+  outline: none;
+}
+
+.jord-tray-code:focus {
+  border-color: #7dd3fc;
+}
+
+.jord-tray-foot {
+  padding: 9px 10px 7px;
+}
+
+.jord-tray-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: 11.5px/1.2 var(--font-family-body);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+.jord-tray-toggle input {
+  accent-color: var(--jord-amber);
+  margin: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jord-waiting-dot, .jord-tray-pop, .jord-turn-prompt { animation: none; }
+}
+
+@media (max-width: 600px) {
+  .jord-tray-pop {
+    position: fixed;
+    top: calc(env(safe-area-inset-top, 0px) + 56px);
+    left: 16px;
+    right: 16px;
+    width: auto;
+    translate: none;
+  }
+}
+
+/* ---------- Sidebar: running chats (shimmering title + elapsed counter) ---------- */
+.jord-title-shimmer {
+  background-image: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--color-text-primary) 55%, transparent) 0%,
+    color-mix(in srgb, var(--color-text-primary) 55%, transparent) 35%,
+    var(--color-text-primary) 50%,
+    color-mix(in srgb, var(--color-text-primary) 55%, transparent) 65%,
+    color-mix(in srgb, var(--color-text-primary) 55%, transparent) 100%
+  );
+  background-size: 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: jord-title-shimmer 2.2s linear infinite;
+}
+
+@keyframes jord-title-shimmer {
+  from { background-position: 100% 0; }
+  to { background-position: 0 0; }
+}
+
+.jord-run-elapsed {
+  flex: 0 0 auto;
+  min-width: 18px;
+  text-align: right;
+  font: 500 10.5px/1 var(--font-family-code);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.jord-run-elapsed.is-fresh { color: #7dd3fc; }
+.jord-run-elapsed.is-mid { color: var(--color-text-primary); }
+.jord-run-elapsed.is-long { color: var(--jord-amber); }
+
+:root:is([data-theme="light"], [data-jord-scheme="light"]) .jord-run-elapsed.is-fresh { color: #0369a1; }
+
+@media (prefers-reduced-motion: reduce) {
+  .jord-title-shimmer {
+    animation: none;
+    background-position: 50% 0;
+  }
+}
+
+/* ---------- Context compression: Jord squishes it (top bar) ---------- */
+.jord-mascot-plain,
+.jord-mascot-press {
+  display: inline-flex;
+  flex: 0 0 auto;
+}
+
+.jord-mascot-press {
+  transform-origin: 50% 100%;
+  animation: jord-mascot-press 0.9s ease-in-out infinite;
+}
+
+@keyframes jord-mascot-press {
+  0%, 100% { transform: scaleY(1) scaleX(1); }
+  45% { transform: scaleY(0.78) scaleX(1.12); }
+}
+
+.jord-compress-status {
+  display: block;
+  font-size: 11px;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 190px;
+}
+
+.jord-compress-status.is-running {
+  background-image: linear-gradient(90deg, #9a7a40 0%, #9a7a40 35%, #ffe1a8 50%, #9a7a40 65%, #9a7a40 100%);
+  background-size: 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: jord-title-shimmer 2s linear infinite;
+}
+
+.jord-compress-status.is-done {
+  color: #4ade80;
+  animation: jord-peek-in 240ms ease-out both;
+}
+
+:root:is([data-theme="light"], [data-jord-scheme="light"]) .jord-compress-status.is-done { color: #15803d; }
+
+@media (prefers-reduced-motion: reduce) {
+  .jord-mascot-press { animation: none; transform: scaleY(0.9); }
+  .jord-compress-status.is-running { animation: none; color: var(--jord-amber); background: none; }
+}
+.jord-compress-status.is-noop { color: var(--color-text-secondary); }
+
+/* ---------- Compaction comment line (C style) ---------- */
+.jord-compaction {
+  width: 100%;
+  margin: 2px 0;
+}
+
+.jord-compaction-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font: 11.5px/1.5 var(--font-family-code);
+  color: var(--color-text-disabled);
+  white-space: nowrap;
+}
+
+.jord-compaction-tag {
+  flex: 0 0 auto;
+  color: #7dd3fc;
+}
+
+.jord-compaction-tag.is-live {
+  color: var(--jord-amber);
+}
+
+:root:is([data-theme="light"], [data-jord-scheme="light"]) .jord-compaction-tag { color: #0369a1; }
+:root:is([data-theme="light"], [data-jord-scheme="light"]) .jord-compaction-tag.is-live { color: var(--jord-amber); }
+
+.jord-compaction-detail {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--color-text-secondary);
+  opacity: 0.8;
+}
+
+.jord-compaction-fill {
+  flex: 1 1 24px;
+  min-width: 16px;
+  height: 1px;
+  background: repeating-linear-gradient(90deg, var(--color-border-emphasized) 0 4px, transparent 4px 8px);
+}
+
+.jord-compaction-fill.is-live {
+  background: repeating-linear-gradient(90deg, var(--jord-amber) 0 4px, transparent 4px 8px);
+  background-size: 16px 1px;
+  opacity: 0.55;
+  animation: jord-compaction-march 0.6s linear infinite;
+}
+
+@keyframes jord-compaction-march {
+  to { background-position: -16px 0; }
+}
+
+.jord-compaction-elapsed {
+  flex: 0 0 auto;
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.jord-compaction-dots::after {
+  content: "…";
+  animation: jord-compaction-dots 1.2s ease-in-out infinite;
+}
+
+@keyframes jord-compaction-dots {
+  0%, 100% { opacity: 0.25; }
+  50% { opacity: 1; }
+}
+
+.jord-compaction-btn {
+  flex: 0 0 auto;
+  padding: 1px 7px;
+  border-radius: 5px;
+  border: 1px solid var(--color-border-emphasized);
+  background: transparent;
+  color: var(--color-text-secondary);
+  font: 11px/1.5 var(--font-family-code);
+  cursor: pointer;
+}
+
+.jord-compaction-btn:hover,
+.jord-compaction-btn.is-on {
+  color: var(--color-text-primary);
+  border-color: var(--color-text-secondary);
+}
+
+.jord-compaction-summary {
+  margin-top: 8px;
+  max-height: 440px;
+  overflow-y: auto;
+  padding: 10px 14px;
+  border-left: 2px solid var(--color-border-emphasized);
+  font-size: 13px;
+  animation: jord-peek-in 200ms ease-out both;
+}
+
+.jord-compaction-muted {
+  font: 11.5px var(--font-family-code);
+  color: var(--color-text-secondary);
+}
+
+/* Messages folded into a later summary: Jord can't see them anymore */
+.jord-turn-compacted {
+  opacity: 0.5;
+  transition: opacity 160ms ease;
+}
+
+.jord-turn-compacted:hover {
+  opacity: 0.85;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jord-compaction-fill.is-live, .jord-compaction-dots::after, .jord-ctx-text.is-compressing { animation: none; }
+}
+
+/* Screenshot captions (from Jord's link text), replacing the duplicate link list */
+.jord-media-figure {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.jord-media-caption {
+  font: 11px/1.4 var(--font-family-code);
+  color: var(--color-text-secondary);
+  opacity: 0.75;
+  overflow-wrap: anywhere;
+}
+
+/* ---- Chat row actions: ⋯ button, menu, delete confirm, Undo toast, inline rename ---- */
+.jord-drawer-row-wrap {
+  position: relative;
+}
+.jord-drawer-row-more {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  translate: 0 -50%;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--color-text-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 100ms ease, background-color 100ms ease;
+}
+.jord-drawer-row-wrap.is-menu-open .jord-drawer-row-more,
+.jord-drawer-row-more:focus-visible {
+  opacity: 1;
+  pointer-events: auto;
+  background: color-mix(in srgb, var(--color-text-primary) 12%, transparent);
+}
+.jord-drawer-row-wrap.is-menu-open .jord-drawer-row-meta,
+.jord-drawer-row-wrap.is-menu-open .jord-run-elapsed {
+  visibility: hidden;
+}
+@media (hover: hover) {
+  .jord-drawer-row-wrap:hover .jord-drawer-row-more {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .jord-drawer-row-more:hover {
+    background: color-mix(in srgb, var(--color-text-primary) 12%, transparent);
+  }
+  .jord-drawer-row-wrap:hover .jord-drawer-row-meta,
+  .jord-drawer-row-wrap:hover .jord-run-elapsed,
+  .jord-drawer-row-wrap:hover .jord-drawer-waiting {
+    visibility: hidden;
+  }
+}
+/* Touch screens have no hover: the selected chat keeps its ⋯ visible. */
+@media (hover: none) {
+  .jord-drawer-row-wrap:has(.jord-drawer-row.is-active) .jord-drawer-row-more {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .jord-drawer-row-wrap:has(.jord-drawer-row.is-active) .jord-drawer-row-meta {
+    visibility: hidden;
+  }
+}
+
+.jord-chatmenu {
+  position: fixed;
+  z-index: 1000;
+  min-width: 176px;
+  padding: 5px;
+  border-radius: 11px;
+  background: var(--color-background-popover, var(--color-background-surface));
+  border: 1px solid var(--color-border-emphasized, var(--color-border));
+  box-shadow: 0 18px 40px -12px var(--color-shadow, rgba(0, 0, 0, 0.55));
+  animation: jord-chatmenu-in 110ms ease-out;
+  font-family: var(--font-family-body);
+}
+@keyframes jord-chatmenu-in {
+  from { opacity: 0; transform: translateY(-3px) scale(0.98); }
+}
+.jord-chatmenu-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 9px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.jord-chatmenu-item svg {
+  flex: none;
+  color: var(--color-text-secondary);
+}
+.jord-chatmenu-item:hover:not(:disabled),
+.jord-chatmenu-item:focus-visible {
+  background: color-mix(in srgb, var(--color-text-primary) 8%, transparent);
+  outline: none;
+}
+.jord-chatmenu-item:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.jord-chatmenu-item.is-danger,
+.jord-chatmenu-item.is-danger svg {
+  color: var(--color-error, #f87171);
+}
+.jord-chatmenu-item.is-danger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--color-error, #f87171) 12%, transparent);
+}
+.jord-chatmenu-hint {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--color-text-secondary);
+  opacity: 0.7;
+}
+.jord-chatmenu-sep {
+  height: 1px;
+  background: var(--color-border);
+  margin: 4px 6px;
+}
+
+.jord-confirm-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1001;
+  background: rgba(0, 0, 0, 0.56);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  animation: jord-fade-in 120ms ease-out;
+}
+@keyframes jord-fade-in {
+  from { opacity: 0; }
+}
+.jord-confirm {
+  width: min(360px, 100%);
+  background: var(--color-background-popover, var(--color-background-card));
+  border: 1px solid var(--color-border-emphasized, var(--color-border));
+  border-radius: 14px;
+  padding: 18px;
+  box-shadow: 0 30px 60px -20px var(--color-shadow, rgba(0, 0, 0, 0.65));
+  font-family: var(--font-family-body);
+  color: var(--color-text-secondary);
+}
+.jord-confirm h4 {
+  margin: 0 0 8px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+.jord-confirm p {
+  margin: 0 0 8px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.jord-confirm p b {
+  color: var(--color-text-primary);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.jord-confirm-muted {
+  color: var(--color-text-secondary);
+  opacity: 0.8;
+}
+.jord-confirm-skip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0 16px;
+  font-size: 12.5px;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+.jord-confirm-skip input {
+  accent-color: var(--color-accent);
+}
+.jord-confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.jord-confirm-btn {
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  padding: 7px 14px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  background: color-mix(in srgb, var(--color-text-primary) 7%, transparent);
+  color: var(--color-text-primary);
+  cursor: pointer;
+}
+.jord-confirm-btn:hover {
+  background: color-mix(in srgb, var(--color-text-primary) 12%, transparent);
+}
+.jord-confirm-btn.is-danger {
+  border-color: transparent;
+  background: #dc2626;
+  color: #fff;
+}
+.jord-confirm-btn.is-danger:hover {
+  background: #ef4444;
+}
+
+.jord-undo-toast {
+  position: fixed;
+  z-index: 1000;
+  left: 50%;
+  bottom: 118px; /* above the composer */
+  translate: -50% 0;
+  min-width: 240px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px 11px 14px;
+  border-radius: 11px;
+  background: var(--color-background-popover, var(--color-background-card));
+  border: 1px solid var(--color-border-emphasized, var(--color-border));
+  box-shadow: 0 16px 36px -10px var(--color-shadow, rgba(0, 0, 0, 0.55));
+  color: var(--color-text-primary);
+  font-family: var(--font-family-body);
+  font-size: 13px;
+  overflow: hidden;
+  animation: jord-undo-in 160ms ease-out;
+}
+@media (min-width: 980px) {
+  /* Center over the chat column, not the whole window (sidebar is 304px). */
+  .jord-undo-toast {
+    left: calc(304px + (100vw - 304px) / 2);
+  }
+}
+@keyframes jord-undo-in {
+  from { opacity: 0; transform: translateY(8px); }
+}
+.jord-undo-toast svg {
+  color: var(--color-text-secondary);
+  flex: none;
+}
+.jord-undo-label {
+  margin-right: auto;
+}
+.jord-undo-btn {
+  border: 0;
+  background: transparent;
+  color: var(--color-accent);
+  font: inherit;
+  font-weight: 600;
+  padding: 2px 4px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.jord-undo-btn:hover {
+  background: color-mix(in srgb, var(--color-accent) 12%, transparent);
+}
+.jord-undo-bar {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 2px;
+  width: 100%;
+  background: var(--color-accent);
+  transform-origin: left center;
+  animation: jord-undo-drain linear forwards;
+}
+@keyframes jord-undo-drain {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+
+.jord-drawer-row.is-renaming {
+  background: color-mix(in srgb, var(--color-text-primary) 8%, transparent);
+  cursor: text;
+}
+.jord-rename-input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--color-text-primary);
+  font: inherit;
+  padding: 0;
+}
+
+/* ================================================================== */
+/* Mobile Native Minimal Polish                                       */
+/* ================================================================== */
+
+/* Top-bar idle telemetry (context %) under Jord on mobile */
+.jord-topbar-telemetry {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 1px;
+  font-family: var(--font-family-code);
+  font-size: 10.5px;
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.jord-topbar-bg {
+  display: inline-flex;
+  align-items: center;
+  gap: 1.5px;
+  font-weight: 600;
+  color: #3fb950;
+}
+
+.jord-topbar-bg[data-level="high"] { color: #d29922; }
+.jord-topbar-bg[data-level="low"] { color: #f85149; }
+.jord-topbar-bg[data-level="stale"] { color: var(--color-text-secondary); opacity: 0.7; }
+
+.jord-topbar-tel-sep {
+  color: var(--color-text-secondary);
+  opacity: 0.45;
+}
+
+.jord-topbar-ctx[data-level="ok"] { color: #6ee7a0; }
+.jord-topbar-ctx[data-level="warn"] { color: #facc15; }
+.jord-topbar-ctx[data-level="danger"] { color: #f87171; }
+:root:is([data-theme="light"], [data-jord-scheme="light"]) .jord-topbar-ctx[data-level="ok"] { color: #15803d; }
+:root:is([data-theme="light"], [data-jord-scheme="light"]) .jord-topbar-ctx[data-level="warn"] { color: #a16207; }
+:root:is([data-theme="light"], [data-jord-scheme="light"]) .jord-topbar-ctx[data-level="danger"] { color: #dc2626; }
+
+/* Soft fading header hairline on mobile instead of a hard full-width line */
+.jord-shell:not(.is-desktop) .jord-topbar {
+  position: relative;
+  border-bottom-color: transparent;
+}
+
+.jord-shell:not(.is-desktop) .jord-topbar::after {
+  content: "";
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 0;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(
+    to right,
+    transparent,
+    color-mix(in srgb, var(--color-text-primary) 8%, transparent) 20%,
+    color-mix(in srgb, var(--color-text-primary) 8%, transparent) 80%,
+    transparent
+  );
+}
+
+/* Prevent left composer controls from ever colliding with send actions */
+.jord-composer-left {
+  min-width: 0;
+  overflow: hidden;
+}
+
+/* Combined mobile reasoning + approval trigger ("Med · ⚡") — flat, no pill */
+.jord-mobile-tune-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 30px;
+  padding: 0 7px;
+  border: 0;
+  border-radius: 0 999px 999px 0;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-family: var(--font-family-body);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.jord-mobile-tune-btn:active,
+.jord-mobile-tune-btn[aria-expanded="true"] {
+  background-color: color-mix(in srgb, var(--color-text-primary) 8%, transparent);
+  color: var(--color-text-primary);
+}
+
+.jord-mobile-tune-dot {
+  opacity: 0.42;
+}
+
+.jord-mobile-tune-ic {
+  display: inline-flex;
+  align-items: center;
+}
+
+.jord-mobile-tune-ic.is-auto {
+  color: var(--color-success, #3fb950);
+}
+
+.jord-mobile-tune-ic.is-ask {
+  color: var(--color-warning, #d29922);
+}
+
+/* Unified mobile tune popover */
+.jord-tune-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 244px;
+  max-width: min(256px, 82vw);
+}
+
+.jord-tune-section-label {
+  padding: 4px 9px 3px;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+  opacity: 0.72;
+}
+
+.jord-tune-effort-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.jord-tune-opt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 9px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-text-primary);
+  font-family: var(--font-family-body);
+  font-size: 12.5px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+
+.jord-tune-opt:hover,
+.jord-tune-opt:active {
+  background-color: color-mix(in srgb, var(--color-text-primary) 6%, transparent);
+}
+
+.jord-tune-opt.is-selected {
+  background-color: color-mix(in srgb, var(--color-text-primary) 9%, transparent);
+}
+
+.jord-tune-divider {
+  height: 1px;
+  margin: 5px 6px;
+  background: color-mix(in srgb, var(--color-text-primary) 9%, transparent);
+}
+
+/* Dimmed assistant message action icons (Copy + Details) */
+.jord-msg-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.jord-msg-actions button {
+  color: color-mix(in srgb, var(--color-text-primary) 42%, transparent) !important;
+  transition: color 140ms ease, background-color 140ms ease;
+}
+
+.jord-msg-actions button:hover,
+.jord-msg-actions button:active,
+.jord-msg-actions button[aria-expanded="true"] {
+  color: var(--color-text-primary) !important;
+}
+
+/* Full-width mobile assistant footer: quiet left metadata + right-aligned actions */
+.jord-chat-host div:has(> .jord-msg-meta-mobile) {
+  width: 100%;
+  align-self: stretch;
+}
+
+.jord-msg-meta-mobile {
+  width: 100%;
+}
+
+.jord-msg-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+}
+
+.jord-msg-meta-left {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-width: 0;
+  font-size: 11.5px;
+  color: var(--color-text-secondary);
+}
+
+.jord-msg-meta-sep {
+  opacity: 0.45;
+}
+
+.jord-msg-meta-left .jord-msg-model {
+  margin-inline-end: 0;
+  font-size: 11.5px;
+  gap: 4px;
+}
+
+/* Mobile-only chat feed & composer refinements */
+.jord-shell:not(.is-desktop) .jord-assistant-turn > .astryx-markdown .astryx-markdown-paragraph,
+.jord-shell:not(.is-desktop) .jord-assistant-turn > .astryx-markdown p {
+  font-size: 14.5px;
+  line-height: 1.45;
+  margin-block: 0 8px;
+}
+
+/* Remove double padding on Astryx lists (.astryx-markdown-list + ul) on mobile */
+.jord-shell:not(.is-desktop) .jord-assistant-turn > .astryx-markdown .astryx-markdown-list {
+  padding-inline-start: 0 !important;
+}
+
+.jord-shell:not(.is-desktop) .jord-assistant-turn > .astryx-markdown .astryx-markdown-list > ul,
+.jord-shell:not(.is-desktop) .jord-assistant-turn > .astryx-markdown .astryx-markdown-list > ol {
+  padding-inline-start: 4px !important;
+}
+
+.jord-shell:not(.is-desktop) .jord-assistant-turn > .astryx-markdown .astryx-list-item {
+  font-size: 14.25px;
+  line-height: 1.44;
+}
+
+.jord-shell:not(.is-desktop) .jord-user-turn-text {
+  padding: 7.5px 12.5px;
+  border-radius: 18px 18px 5px 18px;
+  background-color: color-mix(in srgb, var(--color-text-primary) 9%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-text-primary) 6%, transparent);
+}
+
+.jord-shell:not(.is-desktop) .jord-user-turn-text .astryx-markdown-paragraph,
+.jord-shell:not(.is-desktop) .jord-user-turn-text p {
+  font-size: 14.25px;
+  line-height: 1.4;
+}
+
+.jord-shell:not(.is-desktop) .jord-chat-host code:not(pre code) {
+  font-size: 0.84em;
+  padding: 1px 4.5px;
+}
+
+/* Sleeker mobile composer shell & crisp model max-width */
+.jord-shell:not(.is-desktop) .jord-chat-host .astryx-chat-composer > div {
+  background-color: color-mix(in srgb, var(--color-text-primary) 4.5%, var(--color-background-body));
+  border-color: color-mix(in srgb, var(--color-text-primary) 10%, transparent);
+  border-radius: 22px;
+}
+
+.jord-shell:not(.is-desktop) .jord-model-pill {
+  height: 30px;
+  padding: 0 6px 0 6px;
+  gap: 5px;
+  font-size: 12.5px;
+}
+
+.jord-shell:not(.is-desktop) .jord-model-pill-name {
+  max-width: 126px;
+}
+
+/* ================================================================== */
+/* Self-Scheduled Session Wakeup Strip (1B Tight + Manual Add, 0 pills)*/
+/* ================================================================== */
+.jord-wakeup-strip {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 10px 7px;
+  min-width: 0;
+}
+
+.jord-wakeup-strip::before {
+  content: "";
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  top: 0;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    rgba(56, 189, 248, 0.28),
+    color-mix(in srgb, var(--color-text-primary) 9%, transparent) 55%,
+    transparent
+  );
+}
+
+:root:is([data-theme="light"], [data-jord-scheme="light"]) .jord-wakeup-strip::before {
+  background: linear-gradient(
+    90deg,
+    rgba(2, 132, 199, 0.28),
+    color-mix(in srgb, var(--color-text-primary) 9%, transparent) 55%,
+    transparent
+  );
+}
+
+.jord-wakeup-item {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.jord-wakeup-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 5px;
+  border-radius: 6px;
+  min-width: 0;
+  font-size: 12px;
+  line-height: 1.3;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  transition: background 120ms ease;
+}
+
+.jord-wakeup-row:hover {
+  background: color-mix(in srgb, var(--color-text-primary) 4.5%, transparent);
+}
+
+.jord-wakeup-icon {
+  flex-shrink: 0;
+  color: #38bdf8;
+}
+
+:root:is([data-theme="light"], [data-jord-scheme="light"]) .jord-wakeup-icon {
+  color: #0284c7;
+}
+
+.jord-wakeup-time {
+  flex-shrink: 0;
+  font-weight: 600;
+  color: var(--color-text-primary);
+  white-space: nowrap;
+}
+
+.jord-wakeup-rel {
+  flex-shrink: 0;
+  font-family: var(--font-family-code);
+  font-size: 11px;
+  color: #38bdf8;
+  white-space: nowrap;
+}
+
+:root:is([data-theme="light"], [data-jord-scheme="light"]) .jord-wakeup-rel {
+  color: #0284c7;
+}
+
+.jord-wakeup-sep {
+  flex-shrink: 0;
+  opacity: 0.35;
+}
+
+.jord-wakeup-reason {
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--color-text-secondary);
+}
+
+.jord-wakeup-drawer {
+  margin: 0 4px 4px 10px;
+  padding: 3px 4px 3px 10px;
+  border-left: 1.5px solid rgba(56, 189, 248, 0.42);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  font-size: 11px;
+  min-width: 0;
+}
+
+:root:is([data-theme="light"], [data-jord-scheme="light"]) .jord-wakeup-drawer {
+  border-left-color: rgba(2, 132, 199, 0.42);
+}
+
+.jord-wakeup-meta {
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: rgba(56, 189, 248, 0.88);
+}
+
+:root:is([data-theme="light"], [data-jord-scheme="light"]) .jord-wakeup-meta {
+  color: #0284c7;
+}
+
+.jord-wakeup-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.jord-wakeup-btn {
+  flex-shrink: 0;
+  border: 0;
+  background: transparent;
+  padding: 2px 3px;
+  color: color-mix(in srgb, var(--color-text-primary) 58%, transparent);
+  font-family: var(--font-family-body);
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 130ms ease;
+}
+
+.jord-wakeup-btn:hover,
+.jord-wakeup-btn:active {
+  color: #38bdf8;
+}
+
+.jord-wakeup-btn--sky {
+  color: #38bdf8;
+  font-weight: 600;
+}
+
+:root:is([data-theme="light"], [data-jord-scheme="light"]) .jord-wakeup-btn--sky {
+  color: #0284c7;
+}
+
+.jord-wakeup-btn:disabled,
+.jord-wakeup-cancel:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.jord-wakeup-cancel {
+  flex-shrink: 0;
+  border: 0;
+  background: transparent;
+  padding: 2px 3px;
+  color: color-mix(in srgb, var(--color-text-primary) 52%, transparent);
+  font-family: var(--font-family-body);
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 140ms ease;
+}
+
+.jord-wakeup-cancel:hover,
+.jord-wakeup-cancel:active {
+  color: var(--color-error, #f85149);
+}
+
+.jord-wakeup-edit-form {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+}
+
+.jord-wakeup-input {
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid rgba(56, 189, 248, 0.45);
+  border-radius: 0;
+  color: var(--color-text-primary);
+  font-family: var(--font-family-body);
+  font-size: 11.5px;
+  padding: 2px 2px;
+  outline: none;
+  min-width: 0;
+}
+
+.jord-wakeup-input:focus {
+  border-bottom-color: #38bdf8;
+}
+
+.jord-wakeup-input--time {
+  width: 78px;
+  font-family: var(--font-family-code);
+  color: #38bdf8;
+}
+
+.jord-wakeup-input--reason {
+  flex: 1 1 130px;
+}
+
+.jord-wakeup-input--every {
+  width: 64px;
+  font-family: var(--font-family-code);
+  color: var(--color-text-secondary);
+}
+
+/* Sidebar live wakeup countdown indicator (1B, zero pills) */
+.jord-drawer-wakeup {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+  font-family: var(--font-family-code);
+  font-size: 10.5px;
+  font-weight: 500;
+  color: #38bdf8;
+  white-space: nowrap;
+}
+
+:root:is([data-theme="light"], [data-jord-scheme="light"]) .jord-drawer-wakeup {
+  color: #0284c7;
+}
+
+@media (max-width: 640px) {
+  .jord-wakeup-strip {
+    padding: 5px 8px 6px;
+  }
+  .jord-wakeup-drawer {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+  .jord-wakeup-meta {
+    white-space: normal;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Browser rail (desktop): every chat's live window in Jord's browser  */
+/* ------------------------------------------------------------------ */
+.jord-rail {
+  flex: 0 0 256px;
+  width: 256px;
+  box-sizing: border-box;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 9px;
+  border-left: 1px solid color-mix(in srgb, var(--color-border) 70%, transparent);
+  background-color: var(--color-background-body);
+  font-family: var(--font-family-body);
+  color: var(--color-text-primary);
+  overflow: hidden;
+}
+.jord-rail.is-collapsed {
+  flex-basis: 38px;
+  width: 38px;
+  padding: 10px 3px;
+  align-items: center;
+}
+@media (max-width: 1280px) {
+  .jord-rail { flex-basis: 232px; width: 232px; }
+}
+.jord-rail-expand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 5px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.jord-rail-expand-n { font-size: 12px; font-weight: 600; }
+.jord-rail-expand-label {
+  writing-mode: vertical-rl;
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  color: var(--color-text-secondary);
+}
+.jord-rail-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 2px;
+}
+.jord-rail-heading { font-size: 13px; font-weight: 600; }
+.jord-rail-sub { font-size: 11px; color: var(--color-text-secondary); margin-top: 1px; }
+.jord-rail-collapse {
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-size: 15px;
+  cursor: pointer;
+}
+.jord-rail-collapse:hover, .jord-rail-expand:hover {
+  background: color-mix(in srgb, var(--color-text-primary) 7%, transparent);
+}
+.jord-rail-mem { display: flex; align-items: center; gap: 6px; padding: 0 2px; }
+.jord-rail-mem-bar {
+  flex: 1;
+  height: 3.5px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--color-text-primary) 10%, transparent);
+  overflow: hidden;
+}
+.jord-rail-mem-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: #3b9eff;
+  transition: width 0.6s ease;
+}
+.jord-rail-mem-bar > span.is-warn { background: #f5a524; }
+.jord-rail-mem-bar > span.is-crit { background: #f43f5e; }
+.jord-rail-mem-label { font-size: 10.5px; color: var(--color-text-secondary); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.jord-rail-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  scrollbar-width: thin;
+}
+.jord-rail-card {
+  flex-shrink: 0;
+  contain: layout style;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-background-card, var(--color-background-surface));
+  overflow: hidden;
+}
+.jord-rail-card.is-paused .jord-rail-frame img { filter: saturate(0.4) brightness(0.7); }
+.jord-rail-frame {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  background: #000;
+  overflow: hidden;
+}
+.jord-rail-frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+  display: block;
+}
+.jord-rail-frame-empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  color: #8b9099;
+}
+.jord-rail-chip {
+  position: absolute;
+  top: 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 72%;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(10, 12, 16, 0.88);
+  font-size: 10.5px;
+  color: #e6e8eb;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.jord-rail-chip.is-host { left: 6px; }
+.jord-rail-chip.is-state { right: 6px; color: #a1a6b0; }
+.jord-rail-chip-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.jord-rail-live-dot {
+  flex-shrink: 0;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #34d399;
+  box-shadow: 0 0 0 2.5px rgba(52, 211, 153, 0.18);
+  animation: jord-rail-pulse 1.8s ease-in-out infinite;
+}
+.jord-rail-live-dot.is-thinking { background: #3b9eff; box-shadow: 0 0 0 2.5px rgba(59, 158, 255, 0.18); }
+.jord-rail-live-dot.is-paused, .jord-rail-live-dot.is-idle { background: #8b9099; box-shadow: none; animation: none; }
+@keyframes jord-rail-pulse { 50% { opacity: 0.45; } }
+.jord-rail-ring {
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  margin: -10px 0 0 -10px;
+  border: 2px solid #3b9eff;
+  border-radius: 50%;
+  pointer-events: none;
+  animation: jord-rail-ring 1.4s ease-out 2 forwards;
+}
+@keyframes jord-rail-ring {
+  0% { transform: scale(0.4); opacity: 1; }
+  100% { transform: scale(1.6); opacity: 0; }
+}
+.jord-rail-body { padding: 8px 9px 9px; display: flex; flex-direction: column; gap: 6px; }
+.jord-rail-title { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.jord-rail-title > button {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.jord-rail-title > button:hover { text-decoration: underline; text-underline-offset: 2px; }
+.jord-rail-model {
+  flex-shrink: 0;
+  max-width: 72px;
+  padding: 1.5px 5px;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--color-text-primary) 7%, transparent);
+  font-size: 10px;
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.jord-rail-log {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10.5px;
+  line-height: 1.3;
+}
+.jord-rail-log.is-empty { font-family: inherit; color: var(--color-text-secondary); }
+.jord-rail-log li { display: flex; gap: 6px; min-width: 0; white-space: nowrap; }
+.jord-rail-log li:nth-child(2) { opacity: 0.68; }
+.jord-rail-log li:nth-child(3) { opacity: 0.42; }
+.jord-rail-log li.is-err .jord-rail-log-v, .jord-rail-log li.is-err .jord-rail-log-d { color: var(--color-error, #f87171); }
+.jord-rail-log-t { color: var(--color-text-tertiary); flex-shrink: 0; font-variant-numeric: tabular-nums; }
+.jord-rail-log-v { color: var(--color-accent, #3b9eff); flex-shrink: 0; }
+.jord-rail-log-d { color: var(--color-text-primary); opacity: 0.85; overflow: hidden; text-overflow: ellipsis; }
+.jord-rail-actions { display: flex; gap: 4px; margin-top: 2px; }
+.jord-rail-actions > button {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 25px;
+  padding: 0 5px;
+  border: 1px solid var(--color-border);
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--color-text-primary) 4%, transparent);
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: 11px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.jord-rail-actions > button:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--color-text-primary) 9%, transparent);
+}
+.jord-rail-actions > button:disabled { opacity: 0.4; cursor: default; }
+.jord-rail-actions > button.is-link { flex: 0 0 auto; border-color: transparent; background: none; color: var(--color-accent, #3b9eff); padding: 0 4px; }
+.jord-rail-idle {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  opacity: 0.65;
+  transition: opacity 0.15s;
+}
+.jord-rail-idle:hover { opacity: 1; }
+.jord-rail-idle-title {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 11.5px;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.jord-rail-idle-meta { flex-shrink: 0; font-size: 10.5px; color: var(--color-text-secondary); }
+.jord-rail-log li.is-pending .jord-rail-log-v::after {
+  content: "";
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  margin-left: 5px;
+  vertical-align: middle;
+  border-radius: 50%;
+  background: currentColor;
+  animation: jord-rail-pulse 1s ease-in-out infinite;
+}
+
+/* ==========================================================================
+   Long-thread virtualization, Split Screen, Command Palette, Multi-Account
+   Quota Switcher, Sidebar Hierarchy & Turn Actions
+   ========================================================================== */
+
+/* Skip layout/paint for older off-screen turns in huge chats */
+.jord-turn-cv {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 140px;
+}
+
+/* Resizable side-by-side Split Screen (Chat + Live VNC Screen) */
+.jord-split-stage {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+}
+
+.jord-split-chat {
+  flex: 1 1 auto;
+  min-width: 340px;
+  min-height: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.jord-split-handle {
+  flex: 0 0 6px;
+  cursor: col-resize;
+  position: relative;
+  background: transparent;
+  z-index: 5;
+  touch-action: none;
+}
+
+.jord-split-handle::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 2px;
+  width: 2px;
+  background: var(--color-border);
+  transition: background-color 140ms ease, width 140ms ease, left 140ms ease;
+}
+
+.jord-split-handle:hover::after,
+.jord-split-stage.is-dragging .jord-split-handle::after {
+  left: 1px;
+  width: 3px;
+  background: var(--color-info, #3b82f6);
+}
+
+.jord-split-screen {
+  flex: 0 0 auto;
+  min-width: 320px;
+  max-width: 70%;
+  min-height: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--color-background-body);
+}
+
+.jord-split-stage.is-dragging {
+  user-select: none;
+  cursor: col-resize;
+}
+
+.jord-split-stage.is-dragging .jord-split-screen {
+  pointer-events: none;
+}
+
+/* Sidebar: Cmd+K hint, 2-line preview/live-status rows, unread dot */
+.jord-drawer-cmdk-hint {
+  flex: 0 0 auto;
+  height: 20px;
+  padding: 0 5px;
+  border: 1px solid var(--color-border);
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--color-text-primary) 5%, transparent);
+  color: var(--color-text-secondary);
+  font-family: var(--font-family-code);
+  font-size: 10.5px;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.jord-drawer-cmdk-hint:hover {
+  background: color-mix(in srgb, var(--color-text-primary) 11%, transparent);
+  color: var(--color-text-primary);
+}
+
+.jord-drawer-row-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  text-align: left;
+}
+
+.jord-drawer-row-sub {
+  font-size: 11px;
+  line-height: 1.25;
+  color: var(--color-text-secondary);
+  opacity: 0.72;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.jord-drawer-row-sub.is-live {
+  color: var(--color-info, #58a6ff);
+  opacity: 0.95;
+}
+
+.jord-drawer-unread-dot.is-chat {
+  flex: 0 0 auto;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--color-info, #58a6ff);
+}
+
+/* Multi-Account 1-click quick switcher strip inside ModelPickerPopover */
+.jord-acct-strip {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 6px 8px;
+  margin-bottom: 4px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--color-text-primary) 4%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-border) 80%, transparent);
+}
+
+.jord-acct-strip-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.jord-acct-strip-fam {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+
+.jord-acct-pills {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.jord-acct-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--color-border);
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-family: var(--font-family-code);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+.jord-acct-pill:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--color-text-primary) 8%, transparent);
+  color: var(--color-text-primary);
+}
+
+.jord-acct-pill.is-active {
+  background: color-mix(in srgb, var(--color-text-primary) 13%, transparent);
+  border-color: var(--color-border-emphasized, var(--color-border));
+  color: var(--color-text-primary);
+  font-weight: 600;
+}
+
+.jord-acct-pill-pct { font-weight: 600; }
+.jord-acct-pill.is-hi .jord-acct-pill-pct { color: #22c55e; }
+.jord-acct-pill.is-mid .jord-acct-pill-pct { color: #eab308; }
+.jord-acct-pill.is-lo .jord-acct-pill-pct { color: #ef4444; }
+
+/* Low-quota 1-click failover bar above composer */
+.jord-quota-failover {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  margin-bottom: 6px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--color-warning, #d29922) 38%, transparent);
+  background: color-mix(in srgb, var(--color-warning, #d29922) 10%, var(--color-background-surface));
+  font-size: 12px;
+  color: var(--color-text-primary);
+}
+
+.jord-quota-failover-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--color-text-secondary);
+}
+
+.jord-quota-failover-text strong {
+  color: var(--color-text-primary);
+  font-weight: 600;
+}
+
+.jord-quota-failover-text svg {
+  color: var(--color-warning, #eab308);
+  flex-shrink: 0;
+}
+
+.jord-quota-failover-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.jord-quota-failover-btn {
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--color-success, #3fb950) 45%, transparent);
+  background: color-mix(in srgb, var(--color-success, #3fb950) 16%, transparent);
+  color: var(--color-text-primary);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+
+.jord-quota-failover-btn:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--color-success, #3fb950) 26%, transparent);
+}
+
+.jord-quota-failover-close {
+  width: 22px;
+  height: 22px;
+  border: none;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-size: 15px;
+  line-height: 1;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.jord-quota-failover-close:hover {
+  background: color-mix(in srgb, var(--color-text-primary) 8%, transparent);
+  color: var(--color-text-primary);
+}
+
+/* Turn Actions: Retry with another model popover & User Edit-and-Resend */
+.jord-retry-menu {
+  width: 248px;
+  max-width: 82vw;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.jord-retry-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 8px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--color-text-primary);
+  font-size: 12.5px;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 100ms ease;
+}
+
+.jord-retry-item:hover {
+  background: color-mix(in srgb, var(--color-text-primary) 8%, transparent);
+}
+
+.jord-retry-item.is-primary {
+  font-weight: 600;
+}
+
+.jord-retry-item-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.jord-retry-sep {
+  height: 1px;
+  background: var(--color-border);
+  margin: 3px 0;
+}
+
+.jord-retry-search {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 5px 8px;
+  border-radius: 7px;
+  border: 1px solid var(--color-border);
+  background: var(--color-background-surface);
+  color: var(--color-text-primary);
+  font-size: 12px;
+  outline: none;
+}
+
+.jord-retry-search:focus {
+  border-color: var(--color-border-emphasized, var(--color-info));
+}
+
+.jord-retry-list {
+  max-height: 210px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.jord-user-actions {
+  display: inline-flex;
+  align-items: center;
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+
+[data-jord-turn]:hover .jord-user-actions,
+[data-jord-turn]:focus-within .jord-user-actions {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .jord-user-actions {
+    opacity: 0.72;
+  }
+}
+
+.jord-user-edit-box {
+  width: min(560px, 82vw);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 12px;
+  border: 1px solid var(--color-border-emphasized, var(--color-border));
+  background: var(--color-background-surface);
+}
+
+.jord-user-edit-input {
+  width: 100%;
+  box-sizing: border-box;
+  resize: vertical;
+  border: none;
+  background: transparent;
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.45;
+  outline: none;
+}
+
+.jord-user-edit-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.jord-user-edit-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--color-border);
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.jord-user-edit-btn:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--color-text-primary) 7%, transparent);
+  color: var(--color-text-primary);
+}
+
+.jord-user-edit-btn.is-primary {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  border-color: transparent;
+  font-weight: 600;
+}
+
+.jord-user-edit-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* Unified Command Palette (Cmd+K / Ctrl+K) */
+.jord-cmdk-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 220;
+  background: var(--color-overlay, rgba(0, 0, 0, 0.6));
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: min(14vh, 110px) 16px 24px;
+}
+
+.jord-cmdk-dialog {
+  width: 100%;
+  max-width: 580px;
+  max-height: min(72vh, 560px);
+  display: flex;
+  flex-direction: column;
+  border-radius: 14px;
+  border: 1px solid var(--color-border-emphasized, var(--color-border));
+  background: var(--color-background-popover, var(--color-background-surface));
+  box-shadow: 0 24px 64px var(--color-shadow, rgba(0, 0, 0, 0.55));
+  overflow: hidden;
+}
+
+.jord-cmdk-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.jord-cmdk-ic {
+  color: var(--color-text-secondary);
+  flex-shrink: 0;
+}
+
+.jord-cmdk-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  color: var(--color-text-primary);
+  font-size: 14.5px;
+  line-height: 1.4;
+  outline: none;
+}
+
+.jord-cmdk-input::placeholder {
+  color: var(--color-text-secondary);
+  opacity: 0.72;
+}
+
+.jord-cmdk-esc {
+  padding: 2px 6px;
+  border-radius: 5px;
+  border: 1px solid var(--color-border);
+  font-family: var(--font-family-code);
+  font-size: 10.5px;
+  color: var(--color-text-secondary);
+}
+
+.jord-cmdk-list {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: 6px;
+}
+
+.jord-cmdk-sec {
+  padding: 8px 10px 4px;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+  opacity: 0.75;
+}
+
+.jord-cmdk-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--color-text-primary);
+  text-align: left;
+  cursor: pointer;
+}
+
+.jord-cmdk-row.is-active {
+  background: color-mix(in srgb, var(--color-text-primary) 10%, transparent);
+}
+
+.jord-cmdk-row-ic {
+  flex: 0 0 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-text-secondary);
+}
+
+.jord-cmdk-row.is-active .jord-cmdk-row-ic {
+  color: var(--color-text-primary);
+}
+
+.jord-cmdk-row-body {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.jord-cmdk-row-title {
+  font-size: 13.5px;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.jord-cmdk-row-sub {
+  font-size: 11.5px;
+  color: var(--color-text-secondary);
+  opacity: 0.78;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.jord-cmdk-row-right {
+  flex: 0 0 auto;
+  font-family: var(--font-family-code);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.jord-cmdk-row-right.is-hi { color: #22c55e; font-weight: 600; }
+.jord-cmdk-row-right.is-mid { color: #eab308; font-weight: 600; }
+.jord-cmdk-row-right.is-lo { color: #ef4444; font-weight: 600; }
+.jord-cmdk-row-right.is-muted { color: var(--color-text-secondary); opacity: 0.7; }
+
+.jord-cmdk-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 36px 16px;
+  color: var(--color-text-secondary);
+  font-size: 13px;
+}
+
+.jord-cmdk-foot {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 7px 14px;
+  border-top: 1px solid var(--color-border);
+  font-size: 11px;
+  color: var(--color-text-secondary);
+  opacity: 0.8;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jord-spin,
+  .jord-model-refresh.is-spinning svg,
+  .jord-tape-caret,
+  .jord-rail-live-dot,
+  .jord-rail-ring,
+  .jord-rail-log li.is-pending .jord-rail-log-v::after,
+  .jord-chatmenu,
+  .jord-confirm-backdrop,
+  .jord-undo-toast,
+  .jord-undo-bar,
+  .jord-peek-dot::after,
+  .jord-compaction-dots::after,
+  .jord-compaction-fill.is-live {
+    animation: none !important;
+  }
+}
+
+.jord-pair { display:grid; place-items:center; height:100dvh; background:#000; color:#fff; font:14px/1.5 "Inter Variable",system-ui,sans-serif; }
+.jord-pair form { width:min(330px,90vw); display:flex; flex-direction:column; gap:12px; align-items:center; text-align:center; }
+.jord-pair h1 { font-size:24px; font-weight:600; }
+.jord-pair p,.jord-pair small { color:#aaa; }
+.jord-pair input,.jord-pair button { border-radius:14px; width:100%; padding:13px; font:inherit; }
+.jord-pair input { background:#141414; color:white; border:1px solid #2b2b2b; }
+.jord-pair button { background:white; color:black; cursor:pointer; }

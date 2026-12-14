@@ -23,11 +23,16 @@ def database(root):
     db.executescript("""
     CREATE TABLE IF NOT EXISTS codes(hash TEXT PRIMARY KEY, expires REAL, attempts INTEGER);
     CREATE TABLE IF NOT EXISTS devices(hash TEXT PRIMARY KEY, id TEXT UNIQUE, name TEXT, expires REAL);
-    CREATE TABLE IF NOT EXISTS chats(id TEXT PRIMARY KEY, sid TEXT UNIQUE, title TEXT, model TEXT, updated REAL);
-    CREATE TABLE IF NOT EXISTS lines(chat TEXT, body TEXT);
-    CREATE INDEX IF NOT EXISTS transcript ON lines(chat);
-    CREATE TABLE IF NOT EXISTS uploads(id TEXT PRIMARY KEY, device TEXT, name TEXT, mime TEXT, data BLOB, expires REAL);
     """)
+    # Earlier chat-only credentials must never inherit host administration rights.
+    if db.execute("PRAGMA user_version").fetchone()[0] == 0:
+        db.executescript("""
+        BEGIN IMMEDIATE;
+        DELETE FROM codes;
+        DELETE FROM devices;
+        PRAGMA user_version = 1;
+        COMMIT;
+        """)
     return db
 
 

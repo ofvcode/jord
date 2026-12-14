@@ -12,6 +12,33 @@ private struct SiteBadge {
     let image: UIImage
 }
 
+// Keep shared, in-flight icon requests separate for each configured Jord bridge.
+@MainActor private final class SiteIcons {
+    static let shared = SiteIcons()
+    private struct Response: Decodable { let sites: [String: SiteMetadata] }
+    private var pending: [URL: Task<SiteBadge?, Never>] = [:]
+    private var cache: [URL: (Date, SiteBadge?)] = [:]
+
+    func badge(_ host: String, api: JordAPI) async -> SiteBadge? {
+        let url = api.endpoint("site-icon/\(host).png")
+        if let (expiry, value) = cache[url], expiry > Date() { return value }
+        if let task = pending[url] { return await task.value }
+        let task = Task<SiteBadge?, Never> {
+            guard let response: Response = try? await api.request("site-meta", query: [.init(name: "hosts", value: host)]),
+                  let meta = response.sites[host], meta.ok,
+                  let (data, _) = try? await URLSession.shared.data(from: url),
+                  let image = UIImage(data: data) else { return nil }
+            return SiteBadge(metadata: meta, image: image)
+        }
+        pending[url] = task
+        let value = await task.value
+        pending[url] = nil
+        if cache.count >= 200 { cache.removeAll(keepingCapacity: true) }
+        cache[url] = (Date().addingTimeInterval(value == nil ? 120 : 86400), value)
+        return value
+    }
+}
+
 struct FileMark {
     let kind: String
     init(_ path: String, language: Bool = false) {
@@ -79,12 +106,21 @@ struct InlineMessage: View {
 
     var body: some View {
         let value = MessageLinks.decorate(text)
+        let hosts = Set(value.runs.compactMap(\.link).compactMap(MessageLinks.publicHost)).sorted()
         let size = heading.map { MarkdownMetrics.headingSize($0, base: base) } ?? base
         LinkedText(value: value, size: size, codeSize: base * 14.4 / MarkdownMetrics.bodySize,
                    lineHeight: heading == nil ? MarkdownMetrics.lineHeight(base) : size * 1.35,
                    bold: heading != nil || headerCell, heavier: legibility == .bold,
                    dark: scheme == .dark, alignment: alignment, badges: badges,
                    showFootnote: showFootnote) { selectedPath = $0 }
+            .task(id: hosts) {
+                let api = hub.api
+                for host in hosts {
+                    guard !Task.isCancelled else { return }
+                    let badge = await SiteIcons.shared.badge(host, api: api)
+                    if !Task.isCancelled { badges[host] = badge }
+                }
+            }
             .confirmationDialog(selectedPath ?? "", isPresented: Binding(
                 get: { selectedPath != nil }, set: { if !$0 { selectedPath = nil } }
             ), titleVisibility: .visible, presenting: selectedPath) { path in

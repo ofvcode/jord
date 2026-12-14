@@ -18,19 +18,65 @@
 	<string>$(PRODUCT_BUNDLE_PACKAGE_TYPE)</string>
 	<key>CFBundleShortVersionString</key>
 	<string>$(MARKETING_VERSION)</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLName</key>
+			<string>io.github.ofvcode.jord</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>jord</string>
+			</array>
+		</dict>
+	</array>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>Jord uses the camera so you can snap and send photos to Hermes.</string>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Connect to your own Jord bridge.</string>
+	<string>Jord connects to your Hermes bridge over Tailscale and local networks.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Jord uses the microphone for voice dictation in chat.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Jord accesses your photo library so you can attach images to Hermes.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Jord uses speech recognition for voice dictation in chat.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
 		<false/>
 	</dict>
+	<key>UIApplicationShortcutItems</key>
+	<array>
+		<dict>
+			<key>UIApplicationShortcutItemIconSymbolName</key>
+			<string>square.and.pencil</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>New Chat</string>
+			<key>UIApplicationShortcutItemType</key>
+			<string>io.github.ofvcode.jord.newchat</string>
+		</dict>
+		<dict>
+			<key>UIApplicationShortcutItemIconSymbolName</key>
+			<string>gauge.with.dots.needle.67percent</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>Usage</string>
+			<key>UIApplicationShortcutItemType</key>
+			<string>io.github.ofvcode.jord.usage</string>
+		</dict>
+		<dict>
+			<key>UIApplicationShortcutItemIconSymbolName</key>
+			<string>display</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>Live Screen</string>
+			<key>UIApplicationShortcutItemType</key>
+			<string>io.github.ofvcode.jord.screen</string>
+		</dict>
+	</array>
 	<key>UILaunchScreen</key>
 	<dict>
 		<key>UIColorName</key>
