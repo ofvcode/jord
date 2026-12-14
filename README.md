@@ -1,2 +1,3 @@
-# jord
-Chat with your own Hermes on Windows, iPhone, iPad and the web.
+# Jord
+
+A self-hosted chat client for Hermes on Windows, iPhone, iPad and the web.

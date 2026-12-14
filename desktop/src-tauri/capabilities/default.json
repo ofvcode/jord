@@ -1,0 +1,6 @@
+{
+  "identifier": "local",
+  "description": "Only the bundled setup page runs locally. Remote pages get no native permissions.",
+  "windows": ["main"],
+  "permissions": []
+}

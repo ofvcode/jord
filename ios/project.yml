@@ -1,0 +1,110 @@
+name: Jord
+options:
+  bundleIdPrefix: io.github.ofvcode
+  deploymentTarget:
+    iOS: "17.0"
+  xcodeVersion: "16.0"
+  createIntermediateGroups: true
+  defaultConfig: Release
+
+settings:
+  base:
+    SWIFT_VERSION: "5.9"
+    TARGETED_DEVICE_FAMILY: "1,2"
+    SUPPORTS_MACCATALYST: NO
+    ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    DEVELOPMENT_TEAM: ""
+    CODE_SIGN_STYLE: Manual
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+
+packages:
+  SwiftMath:
+    url: https://github.com/mgriebling/SwiftMath.git
+    exactVersion: 1.8.0
+
+targets:
+  Jord:
+    type: application
+    platform: iOS
+    deploymentTarget: "17.0"
+    dependencies:
+      - package: SwiftMath
+    sources:
+      - path: Vendor/Markdown
+        name: MarkdownParser
+        type: group
+      - path: Resources/Markdown
+        type: folder
+        buildPhase: resources
+      - path: Sources
+        type: group
+      - path: Resources/Assets.xcassets
+      - path: Resources/ProviderMarks
+        type: group
+        buildPhase: resources
+      - path: Resources/FileIcons
+        type: folder
+        buildPhase: resources
+      - path: ../web/public/mascot/parts/head.png
+        buildPhase: resources
+      - path: ../web/public/mascot/parts/cap.png
+        buildPhase: resources
+      - path: ../web/public/mascot/props/cursor.png
+        buildPhase: resources
+      - path: ../web/public/mascot/props/keyboard.png
+        buildPhase: resources
+      - path: ../web/public/mascot/props/lightbulb.png
+        buildPhase: resources
+      - path: ../web/public/mascot/props/magnifier.png
+        buildPhase: resources
+      - path: ../web/public/mascot/props/notepad.png
+        buildPhase: resources
+      - path: ../web/public/mascot/props/pencil.png
+        buildPhase: resources
+      - path: ../web/public/mascot/props/window.png
+        buildPhase: resources
+      - path: ../web/public/mascot/hands/fingers.png
+        buildPhase: resources
+      - path: ../web/public/mascot/laptops/openai.png
+        buildPhase: resources
+      - path: ../web/public/mascot/laptops/claude.png
+        buildPhase: resources
+      - path: ../web/public/mascot/laptops/gemini.png
+        buildPhase: resources
+      - path: ../web/public/mascot/laptops/antigravity.png
+        buildPhase: resources
+      - path: ../web/public/mascot/laptops/deepseek.png
+        buildPhase: resources
+      - path: ../web/public/mascot/laptops/grok.png
+        buildPhase: resources
+      - path: ../web/public/mascot/laptops/generic.png
+        buildPhase: resources
+    settings:
+      base:
+        SWIFT_OBJC_BRIDGING_HEADER: Vendor/Markdown/Markdown.h
+        PRODUCT_NAME: Jord
+        PRODUCT_BUNDLE_IDENTIFIER: $(JORD_IOS_BUNDLE_ID)
+        JORD_IOS_BUNDLE_ID: io.github.ofvcode.jord
+        INFOPLIST_FILE: Resources/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        SWIFT_EMIT_LOC_STRINGS: NO
+      configs:
+        Debug:
+          SWIFT_OPTIMIZATION_LEVEL: -Onone
+          GCC_OPTIMIZATION_LEVEL: "0"
+        Release:
+          SWIFT_OPTIMIZATION_LEVEL: -O
+          SWIFT_COMPILATION_MODE: wholemodule
+
+schemes:
+  Jord:
+    build:
+      targets:
+        Jord: all
+    run:
+      config: Debug
+    archive:
+      config: Release
