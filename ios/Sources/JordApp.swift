@@ -52,7 +52,7 @@ private struct PairDevice: View {
         VStack(spacing: 18) {
             AgentAtWorkView(model: nil, size: 100, working: busy)
             Text("Connect your Hermes").font(.title2.bold())
-            Text("Enter your bridge address and the one-time code from jord pair.")
+            Text("Enter your bridge address and the one-time code from ./jord pair.")
                 .multilineTextAlignment(.center).foregroundStyle(.secondary)
             TextField("https://your-bridge.example", text: $address)
                 .keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()

@@ -203,7 +203,10 @@ struct JordAPI: Codable {
         request.setValue("Bearer " + token, forHTTPHeaderField: "Authorization")
         let (data, response) = try await SafeTransport.session.data(for: request)
         guard let http = response as? HTTPURLResponse else { throw URLError(.badServerResponse) }
-        if http.statusCode == 401 { if token == "pair" { throw BridgeError("Invalid or expired pairing code.") }; throw DeviceRevoked() }
+        if http.statusCode == 401 {
+            if token == "pair" { throw BridgeError("Invalid or expired pairing code.") }
+            throw DeviceRevoked()
+        }
         guard (200...299).contains(http.statusCode) else {
             let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
             throw BridgeError(json?["detail"] as? String ?? "Jord returned HTTP \(http.statusCode).")

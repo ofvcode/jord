@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$(realpath "$0")")"
+umask 077
+if [[ "${1:-}" == install ]]; then
+    command -v "${JORD_HERMES:-hermes}" >/dev/null || { echo "Install Hermes first, or set JORD_HERMES to its executable." >&2; exit 1; }
+    node -e 'if (+process.versions.node.split(".")[0]<22) throw Error("Use Node 22 or newer")'
+    if [[ ! -x .venv/bin/python ]]; then
+        if command -v uv >/dev/null; then
+            uv venv --python 3.12 .venv
+        else
+            python3 -c 'import sys; assert sys.version_info >= (3,11), "Use Python 3.11 or newer"'
+            python3 -m venv .venv
+        fi
+    fi
+    if command -v uv >/dev/null; then
+        uv pip install --python .venv/bin/python -r requirements.txt
+    else
+        .venv/bin/python -m pip install -r requirements.txt
+    fi
+    (cd web && npm ci --ignore-scripts --no-audit --no-fund && npm run build)
+    .venv/bin/python -m unittest discover -s tests
+    echo "Ready. Run ./jord serve, then ./jord pair in a second terminal."
+    exit 0
+fi
+if [[ ! -x .venv/bin/python || ! -f web/dist/index.html ]]; then
+    echo "Run ./jord install first." >&2
+    exit 1
+fi
+exec .venv/bin/python -m bridge "$@"

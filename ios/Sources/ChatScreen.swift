@@ -338,6 +338,11 @@ private struct Composer: View {
     }
 
     private func attach(_ data: Data, name: String, mime: String) async throws {
+        guard chat.attachments.count < 4 else { throw BridgeError("Send up to four attachments at once.") }
+        if mime.hasPrefix("image/"), !["image/jpeg", "image/png", "image/gif", "image/webp"].contains(mime) {
+            guard let jpeg = UIImage(data: data)?.jpegData(compressionQuality: 0.85) else { throw BridgeError("Choose a supported image.") }
+            return try await attach(jpeg, name: "Photo.jpg", mime: "image/jpeg")
+        }
         guard mime.hasPrefix("image/") else {
             let item = try await chat.api.upload(data, name: name, mime: mime)
             chat.attachments.append(item)

@@ -1,16 +1,74 @@
 <!doctype html>
-<html lang="en"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Jord</title>
-<style>
-:root {color-scheme:dark;font:16px/1.5 "Segoe UI",sans-serif;background:#090b0f;color:#f3f5f9}
-body{display:grid;place-items:center;margin:0;min-height:100vh}
-form{width:min(340px,85vw);text-align:center}
-img{border-radius:24px}h1{letter-spacing:-1px;margin:15px auto 8px;font-size:26px}
-p{color:#a1a9b6;margin:0 0 22px}input,button{font:inherit;box-sizing:border-box;width:100%;padding:12px 15px;border:1px solid #333941;background:#13161b;border-radius:12px}
-button{background:#f7f9fc;color:#10131a;margin:10px 0;cursor:pointer;font-weight:600}
-</style></head><body>
-<form><img src="icon.png" width="84" alt="Jord"><h1>Connect your Hermes</h1>
-<p>Open your own bridge, then enter the pairing code there.</p>
-<input type="url" required placeholder="https://your-bridge.example" aria-label="Bridge address" autofocus>
-<button>Open bridge</button><p role="alert"></p></form><script src="setup.js"></script></body></html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Jord</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font:
+          16px/1.5 "Segoe UI",
+          sans-serif;
+        background: #090b0f;
+        color: #f3f5f9;
+      }
+      body {
+        display: grid;
+        place-items: center;
+        margin: 0;
+        min-height: 100vh;
+      }
+      form {
+        width: min(340px, 85vw);
+        text-align: center;
+      }
+      img {
+        border-radius: 24px;
+      }
+      h1 {
+        letter-spacing: -1px;
+        margin: 15px auto 8px;
+        font-size: 26px;
+      }
+      p {
+        color: #a1a9b6;
+        margin: 0 0 22px;
+      }
+      input,
+      button {
+        font: inherit;
+        box-sizing: border-box;
+        width: 100%;
+        padding: 12px 15px;
+        border: 1px solid #333941;
+        background: #13161b;
+        border-radius: 12px;
+      }
+      button {
+        background: #f7f9fc;
+        color: #10131a;
+        margin: 10px 0;
+        cursor: pointer;
+        font-weight: 600;
+      }
+    </style>
+  </head>
+  <body>
+    <form>
+      <img src="icon.png" width="84" alt="Jord" />
+      <h1>Connect your Hermes</h1>
+      <p>Open your own bridge, then enter the pairing code there.</p>
+      <input
+        type="url"
+        required
+        placeholder="https://your-bridge.example"
+        aria-label="Bridge address"
+        autofocus
+      />
+      <button>Open bridge</button>
+      <p role="alert"></p>
+    </form>
+    <script src="setup.js"></script>
+  </body>
+</html>
