@@ -94,7 +94,11 @@ const ideas = [
   "Start near 800 Hz and slowly open the cutoff as the drums come in.",
 ];
 const messages = ideas.flatMap((idea, i) => [
-  "Any ideas for " + names[i + 1].toLowerCase() + "?",
+  i === 7
+    ? "How should our station ID sound?"
+    : i === 12
+      ? "What controls should go on the radio player?"
+      : "Help me get started with " + names[i + 1].toLowerCase() + ".",
   idea,
 ]);
 messages.push(
@@ -160,7 +164,20 @@ const summary = {
   liveQuotaProviders: 1,
   limitedProviders: 0,
 };
-limits.usage = summary;
+limits.usage = {
+  ...summary,
+  calls: summary.apiCalls,
+  lastSeen: now,
+  topModels: [{ ...summary, model, calls: summary.apiCalls }],
+};
+const daily = [3000, 2000, 4000, 6000, 5000, 4000, 10000].map(
+  (totalTokens, i) => ({
+    date: new Date((now - (6 - i) * 86400) * 1000).toISOString().slice(0, 10),
+    totalTokens,
+    calls: [2, 2, 4, 4, 4, 3, 7][i],
+    byProvider: { [limits.slug]: totalTokens },
+  }),
+);
 limits.modelCount = models.length;
 let approvalsToInbox = true;
 const items = [
@@ -168,6 +185,13 @@ const items = [
     id: "demo",
     status: "open",
     title: "Record station ID",
+    scope: "Low Orbit",
+    origin: "Bot Chat",
+    observed: now,
+    evidence: "The first hour ends with the station ID.",
+    condition: "Record a short voice take.",
+    ack: 0,
+    minutes: 10,
     body: "Record the station ID",
     kind: "task",
     revision: 1,
@@ -225,15 +249,55 @@ window.fetch = async (input, init = {}) => {
     case "bots":
       return json({ bots });
     case "attention":
-      return json({ items, sources: [], mode: "cards", now });
+      if (init.method === "POST") {
+        const item = items.find((i) => i.id === body.id);
+        if (!item) return unavailable();
+        switch (body.op) {
+          case "done":
+          case "dropped":
+            item.status = body.op;
+            break;
+          case "reopen":
+            item.status = "open";
+            break;
+          case "forget":
+            items.splice(items.indexOf(item), 1);
+            break;
+          case "ack":
+            item.ack = Date.now() / 1000;
+            break;
+          case "snooze":
+            item.snooze = body.due;
+            break;
+          default:
+            return unavailable();
+        }
+        item.revision++;
+      }
+      return json({
+        items,
+        sources: [],
+        judgments: [],
+        audit: [],
+        mode: "cards",
+        since: now,
+        now,
+      });
     case "usage":
       return json({
         providers: [limits],
         defaultModel: model,
         defaultProvider: "openai-codex",
         summary,
-        daily: [],
-        models: [],
+        daily,
+        models: [
+          {
+            ...limits.usage,
+            model,
+            provider: limits.slug,
+            providerName: limits.name,
+          },
+        ],
         fetchedAt: now,
         rangeDays: 7,
       });
