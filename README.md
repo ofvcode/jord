@@ -74,3 +74,13 @@ cd jord
 Open [the web app](http://127.0.0.1:8788) on that machine. In another terminal, run `./jord pair` from the checkout and enter the code in Jord. For another device, use [private HTTPS](./docs/pairing.md).
 
 </details>
+
+### Contributing
+
+Bug reports, ideas, and pull requests are welcome. [Open an issue](https://github.com/ofvcode/jord/issues/new) or fork Jord and send a pull request with a short description of what changed and how you tested it.
+
+### License
+
+Jord’s original code is free to use, copy, modify, and share for any purpose, including commercial use, under the [BSD Zero Clause License (0BSD)](./LICENSE). No attribution is required.
+
+Third-party code and assets keep their own licenses. See the notices for the [web app](./web/public/licenses/), [iOS file icons](./ios/Resources/FileIcons/NOTICES.txt), and [iOS Markdown renderer](./ios/Resources/Markdown/).
