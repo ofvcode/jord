@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+from collections import deque
 import run_host as host
 import base64
 import json
@@ -19,7 +20,7 @@ from run_gateway import (
     _gateway_steer_session,
 )
 from run_quota import finalize_quota_tracker, start_quota_tracker
-from run_state import SessionRun
+from run_state import SessionRun, mark_interrupted, turn_bounds
 from run_stream import RunStream
 
 _JORD_PROMPT_METHODS = frozenset({
@@ -39,6 +40,8 @@ class SessionRunManager:
 
     def __init__(self) -> None:
         self._runs: Dict[str, SessionRun] = {}
+        # UI receipts only. Never replay guidance or put it into the model transcript.
+        self._receipts: deque[tuple[str, str, float, Dict[str, Any]]] = deque(maxlen=128)
         self._subscribers: Dict[str, set[WebSocket]] = {}
         self._hidden_viewers: set[WebSocket] = set()
         self.stream = RunStream(self.broadcast, self.has_viewers)
@@ -242,6 +245,11 @@ class SessionRunManager:
             return self._runs.get(session_id) if self._has_active_run(session_id) else None
         entry = active_map.get(session_id)
         if entry:
+            # session.active_list can still report the stopped execution while it drains.
+            if (cur and cur.status == "cancelled" and cur.finished_at
+                    and time.time() - cur.finished_at < 10
+                    and float(entry.get("turn_started_at") or 0) <= cur.finished_at):
+                return None
             is_sub = bool(entry.get("is_subagent") or entry.get("source") == "subagent")
             if not is_sub:
                 # Ensure the ACP viewer is attached to this session so live updates stream in
@@ -857,30 +865,88 @@ class SessionRunManager:
         for ws in dead:
             self.unsubscribe(session_id, ws)
 
-    async def cancel_run(self, session_id: str) -> None:
-        await host._acp_for_session(session_id).cancel(session_id)
+    def reconcile_history(self, session_id: str, messages: List[Dict[str, Any]], cm: Dict[str, Any]) -> None:
+        """Merge display-only state after reading the canonical Hermes transcript."""
+        current = self._runs.get(session_id)
+        stops = list(cm.get("interruptedTurns") or [])
+        recent = None
+        if current and current.status == "cancelled" and current.finished_at:
+            stop = [current.started_at, current.finished_at]
+            if stop not in stops:
+                stops.append(stop)
+            if time.time() - current.finished_at < 30:
+                recent = current
+        for started, ended in stops:
+            mark_interrupted(messages, started, ended,
+                             recent if recent and recent.started_at == started else None)
+
+        used = set()
+        for sid, rid, started, steer in self._receipts:
+            if sid != session_id:
+                continue
+            if current and current.run_id == rid and current.status == "running" and steer in current.steers:
+                continue  # active snapshot owns queued guidance
+            bounds = turn_bounds(messages, started, steer["timestamp"])
+            if not bounds:
+                continue
+            start, end = bounds
+            insert = start + 1
+            for index in range(start + 1, end):
+                row = messages[index]
+                if row.get("steered"):
+                    insert = index + 1
+                    if row.get("content", "").strip() == steer["text"] and id(row) not in used:
+                        used.add(id(row))
+                        break
+            else:
+                row = {"role": "user", "steered": True, "displayKind": "steer_unconfirmed",
+                       "id": steer["id"], "content": steer["text"], "timestamp": steer["timestamp"]}
+                used.add(id(row))
+                messages.insert(insert, row)
+
+    async def _finish_cancelled(self, run: SessionRun) -> None:
+        if run.status != "running":
+            return
+        session_id = run.session_id
+        run.status = "cancelled"
+        run.activity = "idle"
+        run.finished_at = time.time()
+        self._stop_narrator(run)
+        finalize_quota_tracker(self.broadcast, session_id, run)
+        if self._runs.get(session_id) is run:
+            host._active_wakeup_meta.pop(session_id, None)
+        # Store only turn boundaries. Keep chat text and reasoning out of metadata.
+        if run.user_message.get("content") or run.user_message.get("attachments"):
+            try:
+                meta = host._load_meta()
+                cm = meta["chatMeta"].setdefault(session_id, {})
+                stops = cm.setdefault("interruptedTurns", [])
+                stops.append([run.started_at, run.finished_at])
+                del stops[:-128]
+                host._save_meta(meta)
+            except (OSError, ValueError, TypeError):
+                host.logger.warning("Could not save interruption marker", exc_info=True)
+        await self.broadcast(session_id, {"type": "cancelled", "runId": run.run_id, "timestamp": run.finished_at})
+
+    async def cancel_run(self, session_id: str, expected: Optional[str] = None) -> None:
         run = self._runs.get(session_id)
+        if expected and (not run or expected != run.run_id or run.status != "running"):
+            return
+        await host._acp_for_session(session_id).cancel(session_id)
+        if self._runs.get(session_id) is not run or (run and run.status != "running"):
+            return
         if run and run.task and not run.task.done():
             run.task.cancel()
-        else:
-            # Also interrupt gateway-owned / external turns directly
-            profile = host._profile_for_session(session_id)
-            interrupted = await _gateway_interrupt_session(profile, session_id)
-            if run and run.status == "running":
-                run.status = "cancelled"
-                run.activity = "idle"
-                run.finished_at = time.time()
-                self._stop_narrator(run)
-                finalize_quota_tracker(self.broadcast, session_id, run)
-                await self.broadcast(
-                    session_id,
-                    {"type": "cancelled", "runId": run.run_id, "timestamp": run.finished_at},
-                )
-            elif interrupted:
-                await self.broadcast(
-                    session_id,
-                    {"type": "cancelled", "runId": None, "timestamp": time.time()},
-                )
+            await self._finish_cancelled(run)
+            return
+        interrupted = await _gateway_interrupt_session(
+            host._profile_for_session(session_id), session_id,
+            lambda: self._runs.get(session_id) is run and (not run or run.status == "running"),
+        )
+        if run:
+            await self._finish_cancelled(run)
+        elif interrupted and not self._runs.get(session_id):
+            await self.broadcast(session_id, {"type": "cancelled", "runId": None, "timestamp": time.time()})
 
     def _has_active_run(self, session_id: str) -> bool:
         run = self._runs.get(session_id)
@@ -896,12 +962,9 @@ class SessionRunManager:
         raw_text: str,
         attachments: Optional[List[Dict[str, Any]]] = None,
         model_id: Optional[str] = None,
+        *, expected: Optional[str] = None, client_id: Optional[str] = None,
     ) -> Dict[str, Any]:
-        """Inject steering guidance into a live turn via Hermes gateway `session.steer`.
-
-        If no turn is currently running (or it finished in the meantime), seamlessly
-        runs the guidance as a normal prompt instead of dropping it.
-        """
+        """A queue receipt never implies that the model consumed the instruction."""
         text = (raw_text or "").strip()
         if text.lower().startswith("/steer"):
             parts = text.split(None, 1)
@@ -911,56 +974,42 @@ class SessionRunManager:
             return {"steered": False, "empty": True}
 
         profile = host._profile_for_session(session_id)
-        res = await _gateway_steer_session(profile, session_id, text)
-        if res.get("steered"):
-            now = time.time()
-            run = self._runs.get(session_id)
-            steer_entry = {
-                "id": f"steer-{uuid.uuid4().hex[:10]}",
-                "text": text,
-                "timestamp": now,
-            }
-            if run and run.status == "running":
-                run.steers.append(steer_entry)
-            await self.broadcast(
-                session_id,
-                {
-                    "type": "steer_ack",
-                    "runId": run.run_id if run else None,
-                    "steer": steer_entry,
-                    "text": text,
-                    "timestamp": now,
-                },
-            )
-            host.logger.info("Steered active turn in %s (%s)", session_id, profile)
-            return {"steered": True, "steer": steer_entry}
+        run = self._runs.get(session_id)
+        rid = expected or (run.run_id if run else None)
+        steer = {"id": f"steer-{uuid.uuid4().hex[:10]}", "text": text, "timestamp": time.time()}
 
-        # Fallback if a local ACP run is active without gateway authority (standalone mode)
-        if self._has_active_run(session_id) and res.get("reason") in ("authority_not_ready", "protocol_mismatch"):
-            async def _side_steer() -> None:
+        def same_turn() -> bool:
+            return self._runs.get(session_id) is run and (not expected or bool(
+                run and run.run_id == expected and run.status == "running"))
+
+        if run and run.run_id == rid and (expected or run.status == "running"):
+            self._receipts.append((session_id, run.run_id, run.started_at, steer))
+        res = await _gateway_steer_session(profile, session_id, text, same_turn) if same_turn() else {}
+        if res.get("reason") == "not_running" and not expected and same_turn() and not self._has_active_run(session_id):
+            await self.start_prompt(session_id, text, attachments or [], model_id, allow_steer=False)
+            return {"steered": False, "fallback": "prompt"}
+
+        queued = bool(res.get("steered"))
+        if same_turn() and self._has_active_run(session_id) and res.get("reason") in ("authority_not_ready", "protocol_mismatch"):
+            # Standalone ACP has no gateway receipt. Leave the request unconfirmed.
+            async def side_steer() -> None:
+                if not same_turn() or not self._has_active_run(session_id):
+                    return
                 try:
                     await host._acp_for_session(session_id).prompt(
                         session_id, [{"type": "text", "text": f"/steer {text}"}]
                     )
-                except Exception as exc:
-                    host.logger.info("fallback ACP /steer failed: %s", exc)
+                except Exception:
+                    host.logger.warning("Standalone steer failed")
+            asyncio.create_task(side_steer())
 
-            asyncio.create_task(_side_steer())
-            now = time.time()
-            run = self._runs.get(session_id)
-            steer_entry = {"id": f"steer-{uuid.uuid4().hex[:10]}", "text": text, "timestamp": now}
-            if run and run.status == "running":
-                run.steers.append(steer_entry)
-            await self.broadcast(
-                session_id,
-                {"type": "steer_ack", "runId": run.run_id if run else None, "steer": steer_entry, "text": text, "timestamp": now},
-            )
-            return {"steered": True, "steer": steer_entry}
-
-        # Turn was not running (or just settled): run as a normal prompt instead of losing it!
-        host.logger.info("No active turn to steer in %s (%s); starting normal prompt", session_id, res.get("reason"))
-        await self.start_prompt(session_id, text, attachments or [], model_id, allow_steer=False)
-        return {"steered": False, "fallback": "prompt"}
+        if queued and run and run.status == "running" and same_turn():
+            run.steers.append(steer)
+        await self.broadcast(session_id, {
+            "type": "steer_ack" if queued else "steer_unconfirmed", "runId": rid, "clientId": client_id,
+            "steer": steer, "text": text, "timestamp": steer["timestamp"],
+        })
+        return {"steered": queued, "steer": steer}
 
     async def send_midrun_command(self, session_id: str, text: str) -> None:
         """/steer, /queue, /btw while a reply streams: hand them to Hermes WITHOUT cancelling the
@@ -1120,6 +1169,9 @@ class SessionRunManager:
             if rem_vis:
                 run.content += rem_vis
                 await self.broadcast(session_id, {"type": "delta", "runId": run.run_id, "text": rem_vis})
+            if result.get("stopReason") == "cancelled":
+                await self._finish_cancelled(run)
+                return
             meta = client.get_session_meta(session_id)
             run.status = "done"
             run.activity = "idle"
@@ -1150,16 +1202,7 @@ class SessionRunManager:
             )
             host._maybe_notify_run_finished(session_id, run, failed=False)
         except asyncio.CancelledError:
-            run.status = "cancelled"
-            run.activity = "idle"
-            run.finished_at = time.time()
-            self._stop_narrator(run)
-            finalize_quota_tracker(self.broadcast, session_id, run)
-            host._active_wakeup_meta.pop(session_id, None)
-            await self.broadcast(
-                session_id,
-                {"type": "cancelled", "runId": run.run_id, "timestamp": run.finished_at},
-            )
+            await self._finish_cancelled(run)
         except Exception as exc:
             host.logger.exception("Prompt failed for session %s", session_id)
             run.status = "error"

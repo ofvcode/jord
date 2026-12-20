@@ -89,7 +89,7 @@ export function overlayActiveRun(
   const effectiveStartedAt = lastUserTs > 0 ? Math.max(startedAt, lastUserTs) : startedAt;
   const cleaned = baseMessages.filter((m, idx) => {
     if (m.streaming || m.id === run.runId) return false;
-    if (idx > lastUserIdx && m.role === "assistant" && (m.timestamp || 0) >= effectiveStartedAt - 2) {
+    if (idx > lastUserIdx && !m.interrupted && !m.turnStatus && m.role === "assistant" && (m.timestamp || 0) >= effectiveStartedAt - 2) {
       return false;
     }
     return true;
@@ -140,6 +140,7 @@ export function overlayActiveRun(
           content: sText,
           timestamp: s.timestamp || startedAt,
           steered: true,
+          displayKind: "steer_queued",
         });
       }
     }

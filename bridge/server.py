@@ -2524,6 +2524,7 @@ async def get_chat_messages(
         m.pop("_toolAnchor", None)
     _attach_turn_quotas_to_messages(session_id, messages)
     await run_manager.sync_gateway_run(session_id)
+    run_manager.reconcile_history(session_id, messages, cm)
     active_run = run_manager.get_active_snapshot(session_id)
     session_info["isRunning"] = bool(active_run)
     return {"session": session_info, "messages": messages, "activeRun": active_run}
@@ -3589,11 +3590,13 @@ async def chat_websocket(ws: WebSocket, session_id: str) -> None:
                 )
             elif mtype == "steer":
                 await wakeup_scheduler.on_user_reply(session_id)
-                await run_manager.steer_run(session_id, str(msg.get("text") or ""))
+                await run_manager.steer_run(
+                    session_id, str(msg.get("text") or ""), expected=msg.get("runId"), client_id=msg.get("clientId"),
+                )
             elif mtype == "midrun_command":
                 await run_manager.send_midrun_command(session_id, str(msg.get("text") or ""))
             elif mtype == "cancel":
-                await run_manager.cancel_run(session_id)
+                await run_manager.cancel_run(session_id, expected=msg.get("runId"))
             elif mtype == "server_request_response":
                 req_id = str(msg.get("id") or "")
                 req_result = msg.get("result")

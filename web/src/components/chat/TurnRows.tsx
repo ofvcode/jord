@@ -694,7 +694,17 @@ export const UserMessageRow = memo(function UserMessageRow({
               timestamp={
                 hideTimestamp && !message.steered ? undefined : message.steered ? (
                   <span className="jord-steer-meta">
-                    <span className="jord-steer-tag">Steered</span>
+                    <span
+                      className="jord-steer-tag"
+                      title={message.displayKind === "steer_unconfirmed"
+                        ? "The chat history doesn't confirm that this instruction reached the model."
+                        : undefined}
+                    >
+                      {message.displayKind === "steer_pending" ? "Sending…"
+                        : message.displayKind === "steer_queued" ? "Queued"
+                        : message.displayKind === "steer_unconfirmed" ? "Steer unconfirmed"
+                        : "Steered"}
+                    </span>
                     <span aria-hidden="true">·</span>
                     <Timestamp value={toIsoTimestamp(message.timestamp)} format="time" />
                   </span>

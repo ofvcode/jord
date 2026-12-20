@@ -174,3 +174,27 @@ test("history arriving after a live snapshot cannot rewind the latest words", (t
   assert.equal(state.Messages.at(-1).content, "Hello world");
   assert.equal(state.Messages.at(-1).interrupted, true);
 });
+
+test("steering acknowledges queueing, not consumption, even as a reply ends", (t) => {
+  const { state, onFrame } = streamFixture(t);
+  onFrame({ type: "turn_start", runId: "r" });
+  state.Messages.unshift({ id: "temp", role: "user", steered: true, displayKind: "steer_pending", content: "shorter" });
+  onFrame({ type: "steer_ack", runId: "r", steer: { id: "s", text: "shorter", timestamp: 10 } });
+  assert.equal(state.Messages[0].displayKind, "steer_queued");
+  onFrame({ type: "done", runId: "r" });
+  assert.equal(state.Messages[0].displayKind, "steer_unconfirmed");
+  assert.equal(state.Messages.length, 1);
+});
+
+test("a stopped stream stays stopped during reconnect and retains the partial answer", (t) => {
+  const { state, onFrame } = streamFixture(t);
+  onFrame({ type: "turn_start", runId: "r" });
+  onFrame({ type: "status_update", status: "Thinking" });
+  onFrame({ type: "delta", text: "unfinished" });
+  onFrame({ type: "cancelled", runId: "r" });
+  onFrame({ type: "run_state", running: true, runId: "r", activity: "thinking" });
+  assert.equal(state.Activity, "idle");
+  assert.equal(state.ActiveLiveStatus, null);
+  assert.equal(state.Messages.at(-1).content, "unfinished");
+  assert.equal(state.Messages.at(-1).turnStatus.label, "Interrupted");
+});

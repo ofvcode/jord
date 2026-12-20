@@ -180,3 +180,80 @@ class ChatLifecycleTests(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn(ws, self.manager._subscribers["s"])
         self.assertTrue(self.manager.is_running("s"))
         acp.prompt.assert_not_awaited()
+
+    async def test_late_steer_stays_with_original_turn_until_saved(self):
+        other = server.SessionRun("next", "s", 107, "model", {"content": "hello"})
+
+        async def queued(*args, **kwargs):
+            self.run.status = "done"
+            self.manager._runs["s"] = other
+            return {"steered": True, "status": "queued"}
+
+        with patch("run_manager._gateway_steer_session", side_effect=queued):
+            await self.manager.steer_run("s", "shorter")
+        self.assertFalse(other.steers)
+        self.assertEqual(json.loads(self.viewer.send_text.call_args.args[0])["runId"], "r")
+        first = {"role": "user", "content": "hello", "timestamp": 100.2}
+        second = dict(first, timestamp=107.1)
+        reply = {"role": "assistant", "content": "original", "timestamp": 106}
+        history = [first, reply, second]
+        self.manager.reconcile_history("s", history, {})
+        self.assertEqual(history[1]["displayKind"], "steer_unconfirmed")
+        self.assertEqual(history[1]["content"], "shorter")
+        saved = [first, {"role": "user", "content": "shorter", "steered": True}, reply, second]
+        self.manager.reconcile_history("s", saved, {})
+        self.assertEqual(len(saved), 4)
+
+    async def test_uncertain_delivery_does_not_resubmit_or_cancel(self):
+        with patch("run_manager._gateway_steer_session", return_value={"steered": False, "reason": "timeout"}), \
+             patch.object(self.manager, "start_prompt") as start:
+            await self.manager.steer_run("s", "shorter")
+        start.assert_not_awaited()
+        self.assertEqual(json.loads(self.viewer.send_text.call_args.args[0])["type"], "steer_unconfirmed")
+
+    async def test_cancel_while_history_lags_and_partial_after_restart(self):
+        import time
+        start = self.run.started_at = time.time() - 4
+        self.run.user_message.update(role="user", timestamp=start, id="q")
+        self.run.content = "unfinished"
+        meta = {"chatMeta": {}}
+        with patch.object(server, "_acp_for_session", return_value=AsyncMock()), \
+             patch.object(server, "_load_meta", return_value=meta), patch.object(server, "_save_meta"), \
+             patch("run_manager._gateway_interrupt_session", return_value=True), \
+             patch("run_manager._gateway_active_sessions", return_value={"s": {"started_at": 20}}):
+            await self.manager.cancel_run("s")
+            self.assertIsNone(await self.manager.sync_gateway_run("s"))
+        history = [{"role": "assistant", "timestamp": 99, "content": "previous"}]
+        cm = meta["chatMeta"]["s"]
+        self.assertNotIn("unfinished", json.dumps(cm))
+        self.manager.reconcile_history("s", history, cm)
+        self.assertEqual([m["content"] for m in history], ["previous", "hello", "unfinished"])
+        self.assertTrue(history[-1]["interrupted"])
+        saved = [history[0], dict(self.run.user_message, timestamp=start + 0.2),
+                 {"role": "assistant", "timestamp": start + 4, "content": "unfinished"},
+                 {"role": "user", "timestamp": start + 5, "content": "again"},
+                 {"role": "assistant", "timestamp": start + 6, "content": "complete"}]
+        server.SessionRunManager().reconcile_history("s", saved, cm)
+        self.assertEqual(saved[2]["turnStatus"]["label"], "Interrupted")
+        self.assertNotIn("interrupted", saved[0])
+        self.assertNotIn("interrupted", saved[-1])
+
+    async def test_stale_controls_cannot_touch_another_turn(self):
+        with patch.object(server, "_acp_for_session") as acp, patch("run_manager._gateway_steer_session") as steer:
+            await self.manager.cancel_run("s", expected="previous")
+            await self.manager.steer_run("s", "shorter", expected="previous")
+        acp.assert_not_called()
+        steer.assert_not_awaited()
+        self.assertEqual(self.run.status, "running")
+        self.assertFalse(self.run.steers)
+
+    async def test_cancel_while_thinking_does_not_replace_prior_history(self):
+        import time
+        self.run.started_at = time.time() - 2
+        self.run.user_message.update(role="user", timestamp=self.run.started_at, id="q")
+        with patch.object(server, "_load_meta", return_value={"chatMeta": {}}), patch.object(server, "_save_meta"):
+            await self.manager._finish_cancelled(self.run)
+        rows = [{"role": "assistant", "timestamp": 50, "content": "previous"}]
+        self.manager.reconcile_history("s", rows, {})
+        self.assertEqual([m["content"] for m in rows], ["previous", "hello", ""])
+        self.assertTrue(rows[-1]["interrupted"])

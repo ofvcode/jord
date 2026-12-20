@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 import run_host as host
 import time
-from typing import Any, Dict, Optional
+from typing import Any, Callable, Dict, Optional
 
 
 _gateway_active_cache: Dict[str, tuple[float, Dict[str, Dict[str, Any]]]] = {}
@@ -102,7 +102,9 @@ async def _gateway_active_sessions(profile: str = "default", *, force: bool = Fa
     return dict(active)
 
 
-async def _gateway_interrupt_session(profile: str, session_id: str) -> bool:
+async def _gateway_interrupt_session(
+    profile: str, session_id: str, same_turn: Callable[[], bool],
+) -> bool:
     """Interrupt any live gateway-owned turn on `session_id` (e.g. Telegram, delegation wakeup, or pre-restart)."""
     home = host._profile_home(profile).resolve()
     try:
@@ -127,7 +129,7 @@ async def _gateway_interrupt_session(profile: str, session_id: str) -> bool:
                 resumed = await client.rpc("session.resume", session_id=session_id, omit_messages=True)
                 sub_id = resumed.get("subscription_id")
                 try:
-                    if not resumed.get("running"):
+                    if not resumed.get("running") or not same_turn():
                         return False
                     gen = resumed.get("execution_generation")
                     params: Dict[str, Any] = {"session_id": session_id}
@@ -146,7 +148,9 @@ async def _gateway_interrupt_session(profile: str, session_id: str) -> bool:
         return False
 
 
-async def _gateway_steer_session(profile: str, session_id: str, text: str) -> Dict[str, Any]:
+async def _gateway_steer_session(
+    profile: str, session_id: str, text: str, same_turn: Callable[[], bool],
+) -> Dict[str, Any]:
     """Send `session.steer` directly to the profile's live Hermes gateway authority.
 
     Going straight to the gateway avoids injecting ACP's `⏩ Steer queued...` confirmation
@@ -187,6 +191,8 @@ async def _gateway_steer_session(profile: str, session_id: str, text: str) -> Di
                         sub_id = resumed.get("subscription_id") or sub_id
                         running = bool(resumed.get("running"))
                         gen = resumed.get("execution_generation")
+                        if not same_turn():
+                            return {"steered": False, "reason": "stale_generation"}
                         if running and isinstance(gen, int):
                             try:
                                 result = await client.rpc(

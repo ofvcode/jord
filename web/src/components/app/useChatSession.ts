@@ -231,6 +231,7 @@ export function useChatSession(options: SessionOptions) {
         content: cleaned,
         timestamp: now,
         steered: true,
+        displayKind: "steer_pending",
       };
       const activeMid = streamingMsgIdRef.current;
       setMessages((prev) => {
@@ -268,7 +269,7 @@ export function useChatSession(options: SessionOptions) {
         return [...prev.slice(0, idx), frozenPre, steerMsg, continuation, ...prev.slice(idx + 1)];
       });
 
-      sendOrQueueWs(sid, { type: "steer", text: cleaned });
+      sendOrQueueWs(sid, { type: "steer", text: cleaned, runId: activeMid, clientId: steerMsg.id });
     },
     [sendOrQueueWs],
   );
@@ -295,17 +296,23 @@ export function useChatSession(options: SessionOptions) {
     nativeBridge.haptic("medium");
     const sid = activeChatIdRef.current;
     if (sid) {
-      sendOrQueueWs(sid, { type: "cancel" });
+      sendOrQueueWs(sid, { type: "cancel", runId: streamingMsgIdRef.current });
     }
     flushPendingRef.current?.();
     liveRevision.current++;
     setActivity("idle");
+    setActiveLiveStatus(null);
+    setActiveLiveMood(null);
+    setActiveToolStream(null);
     const messageId = streamingMsgIdRef.current;
     cancelledRunIdRef.current = messageId;
     streamingMsgIdRef.current = null;
     if (messageId) {
       setMessages((prev) =>
-        prev.map((m) => (m.id === messageId ? { ...m, streaming: false } : m)),
+        prev.map((m) => (m.id === messageId ? {
+          ...m, streaming: false, interrupted: true,
+          turnStatus: { kind: "interrupted" as const, label: "Interrupted" },
+        } : m)),
       );
     }
   }, [sendOrQueueWs]);

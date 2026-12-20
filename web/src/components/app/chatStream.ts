@@ -105,7 +105,8 @@ export function createChatStream({
     const type = data.type;
     if (type === "run_state") {
       if (data.sessionId && data.sessionId !== activeChatId) return;
-      if (data.running && data.runId && data.runId !== cancelledRunIdRef.current) {
+      if (data.running && data.runId && data.runId === cancelledRunIdRef.current) return;
+      if (data.running && data.runId) {
         flushPendingChunks();
         liveRevision.current++;
         const run = data as ActiveRunState;
@@ -153,12 +154,12 @@ export function createChatStream({
     }
 
     if (type === "turn_start") {
+      if (data.runId && data.runId === cancelledRunIdRef.current) return;
       liveRevision.current++;
       if (postDoneSyncTimer !== null) {
         window.clearTimeout(postDoneSyncTimer);
         postDoneSyncTimer = null;
       }
-      cancelledRunIdRef.current = null;
       flushPendingChunks();
       setActivity("thinking");
       setActiveLiveStatus(null);
@@ -298,8 +299,21 @@ export function createChatStream({
         }
         return prev;
       });
-    } else if (type === "steer_ack") {
-      // Live turn accepted our steering guidance; keep streaming uninterrupted.
+    } else if (type === "steer_ack" || type === "steer_unconfirmed") {
+      const steer = data.steer;
+      if (!steer?.text) return;
+      const queued = type === "steer_ack" && currentId && currentId === data.runId;
+      liveRevision.current++;
+      setMessages((prev) => {
+        const index = prev.findIndex((m) => data.clientId ? m.id === data.clientId :
+          m.displayKind === "steer_pending" && m.content === steer.text);
+        if (index < 0) return prev;
+        return prev.map((m, i) => i === index ? {
+          ...m, id: steer.id || m.id, timestamp: steer.timestamp || m.timestamp,
+          displayKind: queued ? "steer_queued" : "steer_unconfirmed",
+        } : m);
+      });
+      if (!queued && !currentId) void loadChatMessages(activeChatId, { silent: true });
     } else if (type === "subagent_progress") {
       // Live subagent persisted a new thought or tool step in SQLite — pull silently so the UI stays live.
       void loadChatMessages(activeChatId, { silent: true });
@@ -358,13 +372,19 @@ export function createChatStream({
           : prev,
       );
     } else if (type === "done" || type === "cancelled") {
-      const wasCancelled = type === "cancelled";
+      const wasCancelled = type === "cancelled" || data.stopReason === "cancelled";
+      if (wasCancelled) cancelledRunIdRef.current = messageId;
+      setActiveLiveStatus(null);
+      setActiveLiveMood(null);
+      setActiveToolStream(null);
       flushPendingChunks();
       setActivity("idle");
       setMessages((prev) =>
         prev
           .map((m) =>
-            m.id === messageId
+            m.displayKind === "steer_pending" || m.displayKind === "steer_queued"
+              ? { ...m, displayKind: "steer_unconfirmed" }
+              : m.id === messageId
               ? {
                   ...m,
                   streaming: false,

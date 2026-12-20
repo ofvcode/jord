@@ -152,3 +152,38 @@ class SessionRun:
             "error": self.error,
             "isSubagent": self.is_subagent,
         }
+
+
+def turn_bounds(messages: List[Dict[str, Any]], started: float, until: float) -> Optional[tuple[int, int]]:
+    """Find the first persisted prompt after admission, bounded by the next prompt."""
+    start = None
+    for i, row in enumerate(messages):
+        if row.get("role") != "user" or row.get("steered"):
+            continue
+        if start is not None:
+            return start, i
+        if started <= (row.get("timestamp") or 0) <= until:
+            start = i
+    return (start, len(messages)) if start is not None else None
+
+
+def mark_interrupted(messages: List[Dict[str, Any]], started: float, ended: float,
+                     recent: Optional[SessionRun] = None) -> None:
+    """Decorate only this turn. Hermes may save partial output as an ordinary reply."""
+    bounds = turn_bounds(messages, started, ended)
+    if not bounds:
+        if not recent or not recent.user_message.get("id"):
+            return
+        if messages and (messages[-1].get("timestamp") or 0) >= started:
+            return
+        messages.append(dict(recent.user_message))
+        bounds = len(messages) - 1, len(messages)
+    start, end = bounds
+    reply = next((row for row in reversed(messages[start + 1:end])
+                  if row.get("role") == "assistant" and not row.get("compaction")), None)
+    if reply is None:
+        reply = {"role": "assistant", "id": f"stopped-{started}", "timestamp": ended,
+                 "content": recent.content if recent else ""}
+        messages.insert(end, reply)
+    if not reply.get("turnStatus"):
+        reply.update(interrupted=True, turnStatus={"kind": "interrupted", "label": "Interrupted"})
