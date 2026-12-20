@@ -1,4 +1,4 @@
-import { Fragment, memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Fragment, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   ChatLayout,
   ChatMessageList,
@@ -153,6 +153,15 @@ export const ChatView = memo(function ChatView({
   const chatHostRef = useRef<HTMLDivElement | null>(null);
   const composerApiRef = useRef<ComposerBarHandle | null>(null);
   const showLanding = !loadingMessages && messages.length === 0;
+
+  // ChatLayout schedules its initial scroll for a later frame. Position a
+  // newly loaded desktop transcript before paint, once per session or first fill.
+  const hasMessages = messages.length > 0;
+  useLayoutEffect(() => {
+    if (!isDesktop || !hasMessages) return;
+    const scroller = chatHostRef.current?.querySelector<HTMLElement>(".astryx-chat-layout");
+    if (scroller) scroller.scrollTop = scroller.scrollHeight;
+  }, [session?.id, hasMessages, isDesktop]);
 
   // Touch-only iOS Safari keyboard glide (never runs on desktop so Astryx useChatStreamScroll isn't fought)
   useEffect(() => {

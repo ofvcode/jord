@@ -545,8 +545,15 @@ function JordAppInner({
     [openChat],
   );
 
+  const [creatingChat, setCreatingChat] = useState<number | null>(null);
+  const creatingRef = useRef<number | null>(null);
   const handleNewChat = useCallback(async () => {
+    if (creatingRef.current === selectionGenRef.current) return;
     const gen = ++selectionGenRef.current;
+    creatingRef.current = gen;
+    setCreatingChat(gen);
+    setTab("chat");
+    setNavOpen(false);
     nativeBridge.haptic("light");
     setActiveGrokBotKey(null);
     try {
@@ -555,13 +562,19 @@ function JordAppInner({
         isMain: false,
       });
       if (gen !== selectionGenRef.current) return;
-      await refreshChats();
-      if (gen !== selectionGenRef.current) return;
       openFreshChat(created);
-      setTab("chat");
+      setConnectionError(null);
+      setChats(current => [created, ...current.filter(c => c.id !== created.id)]);
+      // The new session is usable even if the sidebar refresh is slow or fails.
+      void refreshChats().catch(() => {});
     } catch (err: unknown) {
       if (gen !== selectionGenRef.current) return;
       setConnectionError(err instanceof Error ? err.message : "Could not create chat");
+    } finally {
+      if (creatingRef.current === gen) {
+        creatingRef.current = null;
+        setCreatingChat(null);
+      }
     }
   }, [refreshChats, openFreshChat]);
   handleNewChatRef.current = handleNewChat;
@@ -1298,7 +1311,7 @@ function JordAppInner({
 
       {/* Main Content Stage */}
       <main className="jord-main">
-        {booting ? (
+        {booting || (tab === "chat" && creatingChat === selectionGenRef.current) ? (
           <VStack
             gap={3}
             align="stretch"

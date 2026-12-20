@@ -230,13 +230,14 @@ export const ChatComposerBar = memo(function ChatComposerBar({
 
   const setDraft = useCallback(
     (next: string | ((prev: string) => string)) => {
-      setDraftState((prev) => {
-        const val = typeof next === "function" ? next(prev) : next;
-        if (val) draftBySession.set(sessionId, val);
-        else draftBySession.delete(sessionId);
-        if (!val) setSlashDismissed(null);
-        return val;
-      });
+      // First send replaces the landing composer before React necessarily runs
+      // a queued state updater. Commit the draft before onSend can remount us.
+      const val = typeof next === "function" ? next(draftBySession.get(sessionId) ?? "") : next;
+      if (val) draftBySession.set(sessionId, val);
+      else draftBySession.delete(sessionId);
+      if (prevSessionRef.current !== sessionId) return;
+      setDraftState(val);
+      if (!val) setSlashDismissed(null);
     },
     [sessionId],
   );
