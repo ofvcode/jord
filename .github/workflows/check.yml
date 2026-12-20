@@ -15,18 +15,35 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - run: python tools/check_public.py
       - run: python -m pip install -r requirements.txt
       - run: npm ci --ignore-scripts && npm run build
+        working-directory: web
+      - run: node --experimental-strip-types --test tests/*.test.mjs
         working-directory: web
       - run: python -m unittest discover -s tests
   windows:
     runs-on: windows-latest
+    env:
+      CARGO_PROFILE_RELEASE_LTO: "false"
+      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - run: cargo build --release
+      - run: cargo test --release --locked --lib
         working-directory: desktop/src-tauri
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build from the checked public revision
+        working-directory: desktop
+        run: npx --yes @tauri-apps/cli@2.13.1 build --bundles nsis -- --locked
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-installer
+          if-no-files-found: error
+          path: desktop/src-tauri/target/release/bundle/nsis/*-setup.exe
   ios:
     runs-on: macos-26
     steps:
@@ -38,3 +55,47 @@ jobs:
         run: |
           xcodegen generate
           xcodebuild -quiet -project Jord.xcodeproj -scheme Jord -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build
+  release:
+    runs-on: ubuntu-latest
+    if: github.repository == 'ofvcode/jord' && github.ref == 'refs/heads/main'
+    needs: [bridge, windows, ios]
+    concurrency: jord-windows-release
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-installer
+          path: release
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Prepare signing tool
+        run: npm install --prefix "$RUNNER_TEMP/sign" --ignore-scripts @tauri-apps/cli@2.13.1
+      - name: Sign Windows update
+        id: sign
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.JORD_UPDATER_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ''
+        run: |
+          if [ -z "$TAURI_SIGNING_PRIVATE_KEY" ]; then
+            echo "::warning::No updater key configured. Leaving the installer for offline signing."
+            exit 0
+          fi
+          version=$(node -p "require('./desktop/src-tauri/tauri.conf.json').version")
+          "$RUNNER_TEMP/sign/node_modules/.bin/tauri" signer sign --app-version "$version" release/*-setup.exe
+          echo "version=$(python3 tools/windows_manifest.py release)" >> "$GITHUB_OUTPUT"
+      - name: Publish only a new version from current main
+        if: steps.sign.outputs.version != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.sign.outputs.version }}
+        run: |
+          set -euo pipefail
+          head=$(gh api repos/"$GITHUB_REPOSITORY"/commits/main --jq .sha)
+          [ "$head" = "$GITHUB_SHA" ] || exit 0
+          if gh release view "v$VERSION" >/dev/null 2>&1; then exit 0; fi
+          gh release create "v$VERSION" --target "$GITHUB_SHA" --title "Jord $VERSION" --generate-notes release/*

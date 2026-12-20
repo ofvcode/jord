@@ -18,3 +18,8 @@ form.onsubmit = (event) => {
   localStorage.setItem("bridge", url.origin);
   location.assign(url.origin);
 };
+
+// Only a previously validated origin can be reopened. The tray always offers a way back.
+if (address.value && !new URLSearchParams(location.search).has("setup")) {
+  form.requestSubmit();
+}

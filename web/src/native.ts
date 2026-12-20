@@ -16,7 +16,7 @@ export type HapticStyle =
   | "error";
 
 export interface JordNativeEventDetail {
-  type: "foreground" | "openNewChat" | "openTab" | "openControls" | "reload";
+  type: "foreground" | "openNewChat" | "openTab" | "openControls" | "reload" | "focusComposer";
   tab?: "chat" | "screen" | "routines" | "usage" | "hub";
 }
 

@@ -42,7 +42,7 @@ Ask the owner to start a new chat, send a short message and reopen it. This uses
 - The inbox starts in Ask mode. Keep Auto off unless the owner chooses it. Set `JORD_ACCEPT_HOOKS=1` only if they want new bot chats to accept their local hooks.
 - Run `./jord followups` in a separate process for the follow-up worker. It ships without personal sources. Independent review requires a local Antigravity profile and matching `JORD_REVIEW_PROVIDER` and `JORD_REVIEW_MODEL`.
 - Live Screen needs Hermes bot-desktop. Memory uses the owner’s Hindsight service (`JORD_HINDSIGHT_URL`). Grok bots require a separately installed Grok helper under the Hermes home’s `mcp` directory. These services and accounts are optional.
-- For web push set `JORD_VAPID_SUBJECT` to the owner’s contact URI. Optional model-generated activity labels use the owner’s `JORD_NARRATOR_OPENROUTER_KEY` or `JORD_NARRATOR_NANOGPT_KEY`. Leave them unset to avoid sending activity to those providers.
+- For web push set `JORD_VAPID_SUBJECT` to the owner’s contact URI. To opt in to model-generated labels, set `JORD_NARRATOR_ENHANCED=1` and use the owner’s `JORD_NARRATOR_OPENROUTER_KEY` or `JORD_NARRATOR_NANOGPT_KEY`. By default labels use local activity only.
 
 ## Updates and recovery
 

@@ -24,3 +24,9 @@ build/
 *.xcworkspace/
 .venv-backup-*/
 web/dist-demo/
+*.sig
+*.key.pub
+bridge-origin.txt
+/private/
+/local/
+/build-out/

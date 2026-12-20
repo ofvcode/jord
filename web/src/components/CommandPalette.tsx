@@ -1,3 +1,5 @@
+import { extensions } from "../extensions";
+import type { MobileTab } from "./app/appHelpers";
 import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -53,7 +55,7 @@ export interface CommandPaletteProps {
   onSelectChat: (chatId: string) => void;
   onSelectModel: (modelId: string) => void;
   onNewChat: () => void;
-  onNavigateTab: (tab: "chat" | "screen" | "routines" | "usage" | "hub") => void;
+  onNavigateTab: (tab: MobileTab) => void;
   onToggleSplitScreen: () => void;
   onOpenFiles: () => void;
   onOpenTerminal: () => void;
@@ -239,6 +241,10 @@ export const CommandPalette = memo(function CommandPalette({
       { id: "nav:chat", section: "Navigate", title: "Chat", icon: <MessageSquare size={15} />, run: () => onNavigateTab("chat") },
       { id: "nav:screen", section: "Navigate", title: "Live Screen", subtitle: "Full-screen VNC desktop", icon: <Monitor size={15} />, run: () => onNavigateTab("screen") },
       { id: "nav:routines", section: "Navigate", title: "Routines", subtitle: "Scheduled cron jobs", icon: <Clock size={15} />, run: () => onNavigateTab("routines") },
+      ...extensions.panels.map(({id, title, subtitle, Icon}) => ({
+        id: "nav:" + id, section: "Navigate" as const, title, subtitle,
+        icon: <Icon size={15} />, run: () => onNavigateTab(id),
+      })),
       { id: "nav:usage", section: "Navigate", title: "Usage & Quotas", subtitle: "Live provider limits & tokens", icon: <Gauge size={15} />, run: () => onNavigateTab("usage") },
       { id: "nav:hub", section: "Navigate", title: "Hub & Memory", subtitle: "Bots & Hindsight memory", icon: <Layers size={15} />, run: () => onNavigateTab("hub") },
     ];

@@ -6,6 +6,8 @@ Open your bridge URL in a browser. Follow [the pairing steps](pairing.md) on eac
 
 ## Windows
 
+Download the [latest Windows installer](https://github.com/ofvcode/jord/releases/latest) or build from source. After the first launch, use the tray menu to check for updates and install when ready. See [release details](releases.md).
+
 Build from a clean checkout on Windows with the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/), including WebView2, Rust and the MSVC build tools.
 
 ```powershell

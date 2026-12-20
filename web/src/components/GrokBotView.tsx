@@ -1,3 +1,4 @@
+import { extensions } from "../extensions";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ChatComposer,
@@ -94,7 +95,7 @@ export function grokBotToProfile(gb: GrokBotSummary): BotProfile {
     role: gb.role || (gb.isMain ? "Main Grok Bot" : "Grok Bot"),
     status: gb.working ? "working" : "ready",
     engine: "grok-bot",
-    color: gb.color || "#6366F1",
+    color: gb.color || extensions.botColors?.[gb.key] || "#6366F1",
     description: gb.description || "",
     avatar: gb.avatar,
   };
@@ -954,6 +955,7 @@ export function GrokBotView({
         }
         sendActions={
           <HStack gap={1.5} align="center">
+            {extensions.ComposerBadge && <extensions.ComposerBadge />}
             <IconButton
               label="Refresh messages"
               variant="ghost"

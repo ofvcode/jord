@@ -1,9 +1,17 @@
+use std::sync::atomic::{AtomicBool, Ordering};
 use tauri::{
     menu::{Menu, MenuItem},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
-    Manager,
+    AppHandle, Manager, UserAttentionType, WindowEvent,
 };
 use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
+use tauri_plugin_notification::NotificationExt;
+use tauri_plugin_opener::OpenerExt;
+
+use std::sync::Mutex;
+use tauri_plugin_updater::UpdaterExt;
+
+static QUITTING: AtomicBool = AtomicBool::new(false);
 
 /// Paint the native Windows 11 title bar pure black and hide the top-left icon and title text
 /// (while keeping the taskbar/Alt-Tab title & icon and native minimize/maximize/close buttons).
@@ -93,24 +101,177 @@ fn paint_title_bar_black(window: &tauri::WebviewWindow) {
     }
 }
 
-fn show_and_focus(app: &tauri::AppHandle) {
+fn dispatch_native_event(window: &tauri::WebviewWindow, detail_json: &str) {
+    let script = format!(
+        "window.dispatchEvent(new CustomEvent('jord:native', {{ detail: {} }}));",
+        detail_json
+    );
+    let _ = window.eval(&script);
+}
+
+fn show_and_focus(app: &AppHandle, focus_composer: bool) {
     if let Some(window) = app.get_webview_window("main") {
         let _ = window.unminimize();
         let _ = window.show();
         let _ = window.set_focus();
+        let _ = window.request_user_attention(None);
+        dispatch_native_event(&window, r#"{"type":"foreground"}"#);
+        if focus_composer {
+            dispatch_native_event(&window, r#"{"type":"focusComposer"}"#);
+        }
     }
 }
 
-fn toggle_window(app: &tauri::AppHandle) {
+fn toggle_window(app: &AppHandle) {
     if let Some(window) = app.get_webview_window("main") {
         let is_visible = window.is_visible().unwrap_or(false);
         let is_focused = window.is_focused().unwrap_or(false);
         if is_visible && is_focused {
-            let _ = window.minimize();
+            let _ = window.hide();
         } else {
-            let _ = window.unminimize();
-            let _ = window.show();
-            let _ = window.set_focus();
+            show_and_focus(app, true);
+        }
+    }
+}
+
+// No remote IPC. The page can supply counts, never notification text.
+fn counters(title: &str) -> Option<(u32, u32)> {
+    let (chats, inbox) = title.strip_prefix("Jord · ")?.split_once(" · ")?;
+    let counts = (chats.parse().ok()?, inbox.parse().ok()?);
+    (counts.0 <= 100000 && counts.1 <= 100000).then_some(counts)
+}
+
+fn connect_window(app: &tauri::App) -> tauri::Result<()> {
+    let handle = app.handle().clone();
+    let previous = Mutex::new(None);
+    let mut config = app.config().app.windows[0].clone();
+    // Optional local provisioning for a managed desktop. Never include this file in the bundle.
+    let origin_file = app.path().app_config_dir()?.join("bridge-origin.txt");
+    if let Ok(origin) = std::fs::read_to_string(origin_file) {
+        if let Ok(url) = tauri::Url::parse(origin.trim()) {
+            if url.scheme() == "https"
+                && url.username().is_empty()
+                && url.password().is_none()
+                && url.path() == "/"
+                && url.query().is_none()
+                && url.fragment().is_none()
+            {
+                config.url = tauri::WebviewUrl::External(url);
+            }
+        }
+    }
+    tauri::WebviewWindowBuilder::from_config(app, &config)?
+        .initialization_script("Object.defineProperty(window,'__JORD_SHELL__',{value:true});")
+        .on_new_window(move |url, _| {
+            if matches!(url.scheme(), "https" | "http")
+                && url.username().is_empty()
+                && url.password().is_none()
+            {
+                let _ = handle.opener().open_url(url.as_str(), None::<String>);
+            }
+            tauri::webview::NewWindowResponse::Deny
+        })
+        .on_document_title_changed(move |window, title| {
+            let Some((chats, inbox)) = counters(&title) else {
+                return;
+            };
+            let total = chats + inbox;
+            let caption = if total > 0 {
+                format!("({total}) Jord")
+            } else {
+                "Jord".into()
+            };
+            let _ = window.set_title(&caption);
+            if let Some(tray) = window.app_handle().tray_by_id("jord-tray") {
+                let _ = tray.set_tooltip(Some(format!("{caption} (Ctrl+Shift+J)")));
+            }
+            let Ok(mut prev) = previous.lock() else {
+                return;
+            };
+            let Some((old_chats, old_inbox)) = prev.replace((chats, inbox)) else {
+                return;
+            };
+            if window.is_focused().unwrap_or(true) || (inbox <= old_inbox && chats <= old_chats) {
+                return;
+            }
+            let (message, attention) = if inbox > old_inbox {
+                (
+                    "A pending request is waiting in your inbox.",
+                    UserAttentionType::Critical,
+                )
+            } else {
+                (
+                    "New response ready in Jord.",
+                    UserAttentionType::Informational,
+                )
+            };
+            let _ = window
+                .app_handle()
+                .notification()
+                .builder()
+                .title("Jord")
+                .body(message)
+                .show();
+            let _ = window.request_user_attention(Some(attention));
+        })
+        .build()?;
+    Ok(())
+}
+
+static CHECKING: AtomicBool = AtomicBool::new(false);
+
+fn check_update(app: AppHandle, item: MenuItem<tauri::Wry>, install: bool) {
+    if CHECKING.swap(true, Ordering::SeqCst) {
+        return;
+    }
+    let _ = item.set_enabled(false);
+    let _ = item.set_text("Checking for updates…");
+    tauri::async_runtime::spawn(async move {
+        let result: tauri_plugin_updater::Result<String> = async {
+            let updater = app
+                .updater_builder()
+                .timeout(std::time::Duration::from_secs(60))
+                .build()?;
+            let Some(update) = updater.check().await? else {
+                return Ok(format!(
+                    "Jord {} · Check for updates",
+                    app.package_info().version
+                ));
+            };
+            let label = format!("Install {} and restart", update.version);
+            if install {
+                let _ = item.set_text("Downloading update…");
+                update.download_and_install(|_, _| {}, || {}).await?;
+            } else {
+                let _ = app
+                    .notification()
+                    .builder()
+                    .title("Jord update available")
+                    .body("Use the tray menu to update when you’re ready.")
+                    .show();
+            }
+            Ok(label)
+        }
+        .await;
+        let _ = item.set_text(result.unwrap_or_else(|_| "Update unavailable · Retry".to_string()));
+        CHECKING.store(false, Ordering::SeqCst);
+        let _ = item.set_enabled(true);
+    });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::counters;
+    #[test]
+    fn accepts_counts_only() {
+        assert_eq!(counters("Jord · 2 · 3"), Some((2, 3)));
+        for input in [
+            "Jord",
+            "Jord · 2 · -1",
+            "Jord · 999999 · 0",
+            "Jord · 3 · 4 · 5",
+        ] {
+            assert_eq!(counters(input), None);
         }
     }
 }
@@ -118,6 +279,12 @@ fn toggle_window(app: &tauri::AppHandle) {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            show_and_focus(app, true);
+        }))
+        .plugin(tauri_plugin_window_state::Builder::default().build())
+        .plugin(tauri_plugin_notification::init())
+        .plugin(tauri_plugin_opener::init())
         .plugin(
             tauri_plugin_global_shortcut::Builder::new()
                 .with_handler(|app, _shortcut, event| {
@@ -127,7 +294,20 @@ pub fn run() {
                 })
                 .build(),
         )
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .on_window_event(|window, event| {
+            if window.label() != "main" {
+                return;
+            }
+            if let WindowEvent::CloseRequested { api, .. } = event {
+                if !QUITTING.load(Ordering::SeqCst) {
+                    api.prevent_close();
+                    let _ = window.hide();
+                }
+            }
+        })
         .setup(|app| {
+            connect_window(app)?;
             #[cfg(windows)]
             if let Some(window) = app.get_webview_window("main") {
                 paint_title_bar_black(&window);
@@ -137,19 +317,39 @@ pub fn run() {
             let shortcut = Shortcut::new(Some(Modifiers::CONTROL | Modifiers::SHIFT), Code::KeyJ);
             let _ = app.global_shortcut().register(shortcut);
 
-            // System tray menu: Open Jord, Reload, Quit
+            // System tray menu: Open Jord, New Chat, Reload, Quit
             let open_item = MenuItem::with_id(app, "open", "Open Jord", true, None::<&str>)?;
-            let reload_item = MenuItem::with_id(app, "reload", "Reload", true, None::<&str>)?;
+            let new_chat_item = MenuItem::with_id(app, "new_chat", "New Chat", true, None::<&str>)?;
+            let reload_item = MenuItem::with_id(app, "reload", "Reload UI", true, None::<&str>)?;
             let setup_item = MenuItem::with_id(app, "setup", "Change bridge", true, None::<&str>)?;
-            let quit_item = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
-            let menu = Menu::with_items(app, &[&open_item, &reload_item, &setup_item, &quit_item])?;
+            let update_item =
+                MenuItem::with_id(app, "update", "Check for updates", true, None::<&str>)?;
+            let update_menu = update_item.clone();
+            let quit_item = MenuItem::with_id(app, "quit", "Quit Jord", true, None::<&str>)?;
+            let menu = Menu::with_items(
+                app,
+                &[
+                    &open_item,
+                    &new_chat_item,
+                    &reload_item,
+                    &setup_item,
+                    &update_item,
+                    &quit_item,
+                ],
+            )?;
 
-            let mut tray_builder = TrayIconBuilder::new()
+            let mut tray_builder = TrayIconBuilder::with_id("jord-tray")
                 .menu(&menu)
                 .tooltip("Jord (Ctrl+Shift+J)")
                 .show_menu_on_left_click(false)
-                .on_menu_event(|app, event| match event.id.as_ref() {
-                    "open" => show_and_focus(app),
+                .on_menu_event(move |app, event| match event.id.as_ref() {
+                    "open" => show_and_focus(app, true),
+                    "new_chat" => {
+                        show_and_focus(app, false);
+                        if let Some(win) = app.get_webview_window("main") {
+                            dispatch_native_event(&win, r#"{"type":"openNewChat"}"#);
+                        }
+                    }
                     "reload" => {
                         if let Some(win) = app.get_webview_window("main") {
                             let _ = win.eval("window.location.reload()");
@@ -157,11 +357,22 @@ pub fn run() {
                     }
                     "setup" => {
                         if let Some(win) = app.get_webview_window("main") {
-                            if let Ok(url) = "http://tauri.localhost/index.html".parse() { let _ = win.navigate(url); }
-                            show_and_focus(app);
+                            if let Ok(url) = "http://tauri.localhost/index.html?setup".parse() {
+                                let _ = win.navigate(url);
+                            }
+                            show_and_focus(app, false);
                         }
                     }
-                    "quit" => app.exit(0),
+                    "update" => {
+                        let install = update_menu
+                            .text()
+                            .is_ok_and(|text| text.starts_with("Install "));
+                        check_update(app.clone(), update_menu.clone(), install);
+                    }
+                    "quit" => {
+                        QUITTING.store(true, Ordering::SeqCst);
+                        app.exit(0);
+                    }
                     _ => {}
                 })
                 .on_tray_icon_event(|tray, event| {
@@ -171,7 +382,7 @@ pub fn run() {
                         ..
                     } = event
                     {
-                        show_and_focus(tray.app_handle());
+                        show_and_focus(tray.app_handle(), true);
                     }
                 });
 
@@ -180,6 +391,7 @@ pub fn run() {
             }
 
             let _ = tray_builder.build(app)?;
+            check_update(app.handle().clone(), update_item, false);
             Ok(())
         })
         .run(tauri::generate_context!())

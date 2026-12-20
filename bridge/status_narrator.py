@@ -1,4 +1,4 @@
-"""3-Tier Live Status Narrator for Jord.
+"""Live status labels. External models require JORD_NARRATOR_ENHANCED=1.
 
 Produces Grok-Bot-style high-level live activity phrases (and matching MascotMode)
 for running Hermes turns without ever blocking the main agent stream:
@@ -576,6 +576,7 @@ class StatusNarrator:
     """Bridge-owned 3-tier status narrator shared across all active SessionRuns."""
 
     def __init__(self) -> None:
+        self.enhanced = os.environ.get("JORD_NARRATOR_ENHANCED") == "1"
         self._or_key_cache: Tuple[float, str] = (0.0, "")
         self._nano_key_cache: Tuple[float, str] = (0.0, "")
         self._or_cooldown_until: float = 0.0
@@ -617,6 +618,7 @@ class StatusNarrator:
     def diagnostics(self) -> Dict[str, Any]:
         now = time.time()
         return {
+            "enhanced": self.enhanced,
             "tier2": {
                 "model": OPENROUTER_DECISION_MODEL,
                 "endpoint": OPENROUTER_DECISIONS_URL,
@@ -928,10 +930,10 @@ class StatusNarrator:
                 },
             )
             if resp.status_code == 402:
-                self._or_cooldown_until = now + 180.0
+                self._or_cooldown_until = now + 3600.0
                 self._or_last_error = "HTTP 402 Insufficient credits on OpenRouter"
                 self._stats["tier2_errors"] += 1
-                logger.warning("Narrator Tier 2 paused 180s: OpenRouter 402 insufficient credits")
+                logger.warning("Narrator Tier 2 paused 1h: OpenRouter 402 insufficient credits")
                 return None, True
             if resp.status_code in (401, 403):
                 self._or_cooldown_until = now + 600.0
@@ -1038,7 +1040,7 @@ class StatusNarrator:
                 },
             )
             if resp.status_code in (401, 402, 403):
-                self._nano_cooldown_until = now + 300.0
+                self._nano_cooldown_until = now + (3600.0 if resp.status_code == 402 else 300.0)
                 self._nano_last_error = f"HTTP {resp.status_code} on NanoGPT"
                 self._stats["tier3_errors"] += 1
                 return None
